@@ -619,3 +619,33 @@ html.nuit { background: #14060a; color: #fff; }
 /* Petits écrans : tout remonte, le point des rayons aussi. */
 @media (max-height: 700px) { .accueil::before { top: -340px; } .accueil .logo { padding-top: max(40px, env(safe-area-inset-top)); } .accueil .logo h1 { width: 160px; } .accueil .heros { margin-top: 30px; min-height: 140px; } }
 .accueil .heros h2 { font-size: 1.5rem; max-width: 64%; }
+
+/* ---------- j'aime et commentaires ---------- */
+.social { display: grid; gap: 8px; margin-top: 10px; position: relative; z-index: 1; }
+.social button { text-align: left; }
+.qui-aime { display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 700; font-size: .875rem; }
+.qui-aime .tetes { display: flex; }
+.qui-aime .photo { width: 34px; height: 34px; object-fit: contain; }
+.qui-aime .photo + .photo { margin-left: -10px; }
+.social .dernier { font-size: .875rem; line-height: 1.35; background: #fff; border-radius: 16px; padding: 8px 12px; overflow-wrap: anywhere; }
+.social .dernier small { display: block; color: var(--gris); font-weight: 700; }
+.social .boutons { display: flex; gap: 8px; flex-wrap: wrap; }
+.social .boutons button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: #fff; border: 1.5px solid var(--encre); border-bottom-width: 3px; font-weight: 700; font-size: .875rem; }
+.social .boutons [aria-pressed="true"] .icone { fill: #e0245e; stroke: #e0245e; }
+.social .icone { width: 18px; height: 18px; }
+.detail .social { margin-top: 14px; }
+.liste-echanges { display: grid; gap: 14px; max-height: 50dvh; overflow-y: auto; }
+.aiment { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; font-size: .875rem; }
+.aiment .icone { width: 18px; height: 18px; flex: none; fill: #e0245e; stroke: #e0245e; }
+.commentaires { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.commentaires li { display: flex; gap: 10px; align-items: flex-start; }
+.commentaires .photo { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.commentaires li div { flex: 1; min-width: 0; background: var(--fond); border-radius: 18px; padding: 8px 14px; overflow-wrap: anywhere; }
+.commentaires p { margin: 0; white-space: pre-wrap; }
+.commentaires .rond { width: 44px; height: 44px; border: 0; background: none; color: var(--gris); }
+.commentaires .icone { width: 18px; height: 18px; }
+.ecrire { display: flex; gap: 8px; }
+.ecrire input { flex: 1; min-width: 0; font: 600 1rem "Albert Sans", system-ui, sans-serif; color: var(--encre); padding: 8px 16px; border-radius: 24px; border: 1.5px solid var(--encre); border-bottom-width: 4px; }
+.ecrire .bouton { width: auto; min-height: 48px; font-size: 1rem; }
+.bouton.danger { background: #c4231c; }
+.lien.supprimer { color: #c4231c; justify-self: center; min-height: 44px; }

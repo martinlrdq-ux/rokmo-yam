@@ -70,6 +70,9 @@ const I = {
   cadrage: icone('<path d="M6 2v16h16M2 6h16v16"/>'),
   crayon: icone('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
   coupe: icone('<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 14v4M8 20h8"/>'),
+  poubelle: icone('<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
+  bulle: icone('<path d="M4 5h16v11H10l-5 4v-4H4z"/>'),
+  coeur: icone('<path d="M12 20s-8-4.8-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6.2-8 11-8 11z"/>'),
   melanger: icone('<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
 };
 const POINTS = {
@@ -426,6 +429,7 @@ function afficher(nom = ecran) {
     else if (actif !== dernierActif && !vue) { dernierActif = actif; $(".stage", app).classList.add("nouveau-tour"); }
   }
   if (["fil", "poster", "detail"].includes(nom)) chargerPhotos();
+  if (change && nom === "fil") synchroniser(); // les réactions et commentaires des autres
   const file = $(".file", app);
   if (file) {
     const b = $('[aria-pressed="true"]', file);
@@ -631,6 +635,7 @@ function ouvrirAjout() {
 feuille.addEventListener("submit", (e) => {
   e.preventDefault();
   if (e.target.dataset.form === "code") return rejoindre(e.target);
+  if (e.target.dataset.form === "commentaire") return commenter(e.target);
   const saisi = e.target.points.value, points = Number(saisi);
   const message = $(".message", e.target);
   if (!ajoutQui) { message.textContent = "Choisis d'abord un joueur."; return; }

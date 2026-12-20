@@ -106,6 +106,7 @@ function poster() {
         <button class="bouton secondaire">Enregistrer ce lieu</button>
       </form>
       <p class="message" role="status"></p>
+      ${brouillon.edition ? `<button type="button" class="lien supprimer" data-supprimer="${propre(jeu.id)}">${I.poubelle}Supprimer l'activité</button>` : ""}
     </section>
     <footer class="actions">${lancer(brouillon.edition ? "Enregistrer" : "Publier", "data-publier")}</footer>
   </main>`;
@@ -249,11 +250,110 @@ function publier() {
   afficher("fil");
 }
 
+/* ---------- supprimer une partie ---------- */
+function confirmerSuppression(id) {
+  const jeu = lesJeux().find((j) => j.id === id);
+  feuille.className = "";
+  feuille.innerHTML = `<div class="tiroir">
+    <header><h2>Supprimer l'activité ?</h2></header>
+    <p>La partie du ${quand(jeu.date)} disparaît du fil, avec sa photo, ses commentaires et ses scores au classement. C'est définitif.</p>
+    <button class="bouton danger" data-supprimer-oui="${propre(id)}">Supprimer</button>
+    <button class="bouton secondaire" data-fermer>Garder</button>
+  </div>`;
+  feuille.showModal();
+}
+function supprimer(id) {
+  const garder = (cle, test) => ecrire(cle, lire(cle, []).filter(test));
+  garder("yams.jeux", (j) => j.id !== id);
+  garder("yams.miens", (x) => x !== id);
+  garder("yams.likes", (l) => l.jeu !== id);
+  garder("yams.commentaires", (c) => c.jeu !== id);
+  parties = parties.filter((e) => !String(e.id).startsWith(`${id}-`));
+  ecrire("yams.parties", parties);
+  envoyer("yams_supprimer_jeu", { p_id: id });
+  photosLues.delete(id);
+  brouillon = detail = null;
+  feuille.close();
+  afficher("fil");
+}
+
+/* ---------- j'aime et commentaires ---------- */
+// Ce qui vient des autres téléphones peut nommer un joueur inconnu : on l'ignore.
+const likesDe = (id) => lire("yams.likes", []).filter((l) => l.jeu === id && joueur(l.joueur));
+const commentairesDe = (id) => lire("yams.commentaires", []).filter((c) => c.jeu === id && joueur(c.joueur))
+  .sort((a, b) => new Date(a.date) - new Date(b.date));
+const jaime = (id) => likesDe(id).some((l) => l.joueur === leMoi());
+
+// La ligne sous chaque partie : les têtes de ceux qui aiment, puis les deux boutons.
+function social(id) {
+  const l = likesDe(id), c = commentairesDe(id), dernier = c.at(-1);
+  return `<div class="social">
+    ${l.length ? `<button class="qui-aime" data-echanges="${propre(id)}">
+      <span class="tetes">${l.slice(0, 3).map((x) => photo(x.joueur)).join("")}</span>
+      ${l.length === 1 ? `${joueur(l[0].joueur).nom} aime` : `${l.length} aiment`}</button>` : ""}
+    ${dernier ? `<button class="dernier" data-echanges="${propre(id)}"><b>${joueur(dernier.joueur).nom}</b> ${propre(dernier.texte)}${c.length > 1 ? `<small>Voir les ${c.length} commentaires</small>` : ""}</button>` : ""}
+    <div class="boutons">
+      <button data-like="${propre(id)}" aria-pressed="${jaime(id)}">${I.coeur}J'aime</button>
+      <button data-echanges="${propre(id)}">${I.bulle}Commenter</button>
+    </div>
+  </div>`;
+}
+function aimer(id) {
+  const oui = !jaime(id);
+  const autres = lire("yams.likes", []).filter((l) => l.jeu !== id || l.joueur !== leMoi());
+  ecrire("yams.likes", oui ? [...autres, { jeu: id, joueur: leMoi() }] : autres);
+  envoyer("yams_aimer", { p_jeu: id, p_joueur: leMoi(), p_aime: oui });
+  rafraichirSocial(id);
+  $(`[data-social="${id}"] [data-like]`, app)?.focus({ preventScroll: true });
+}
+function listeEchanges(id) {
+  const l = likesDe(id), c = commentairesDe(id);
+  return `${l.length ? `<p class="aiment">${I.coeur}${listeNoms(l.map((x) => x.joueur))}</p>` : ""}
+    ${c.length ? `<ol class="commentaires">${c.map((x) => `<li>${photo(x.joueur)}<div><b>${joueur(x.joueur).nom}</b><p>${propre(x.texte)}</p></div>
+      ${x.joueur === leMoi() ? `<button class="rond" data-effacer="${propre(x.id)}" data-jeu="${propre(id)}" aria-label="Effacer mon commentaire">${I.poubelle}</button>` : ""}</li>`).join("")}</ol>`
+      : `<p class="vide">Pas encore de commentaire. À toi l'honneur.</p>`}`;
+}
+function ouvrirEchanges(id) {
+  feuille.className = "";
+  feuille.innerHTML = `<form class="tiroir echanges" data-form="commentaire" data-jeu="${propre(id)}" novalidate>
+    <header><h2>Commentaires</h2><button type="button" class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
+    <div class="liste-echanges">${listeEchanges(id)}</div>
+    <div class="ecrire"><input name="texte" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="Ton commentaire" placeholder="Ton commentaire…"><button class="bouton">Envoyer</button></div>
+  </form>`;
+  feuille.showModal();
+}
+// Remet à jour la ligne de la partie et la feuille ouverte, sans redessiner tout l'écran (le défilement reste).
+function rafraichirSocial(id) {
+  for (const el of app.querySelectorAll("[data-social]")) if (!id || el.dataset.social === id) el.innerHTML = social(el.dataset.social);
+  const form = $(".echanges", feuille);
+  if (form && feuille.open) $(".liste-echanges", form).innerHTML = listeEchanges(form.dataset.jeu);
+}
+function commenter(form) {
+  const texte = form.elements.texte.value.trim(), id = form.dataset.jeu;
+  if (!texte) return;
+  const c = { id: identifiant(), jeu: id, joueur: leMoi(), texte, date: new Date().toISOString() };
+  ecrire("yams.commentaires", [...lire("yams.commentaires", []), c]);
+  envoyer("yams_commenter", { p_id: c.id, p_jeu: id, p_joueur: c.joueur, p_texte: texte, p_date: c.date });
+  form.reset();
+  rafraichirSocial(id);
+  $(".commentaires li:last-child", form).scrollIntoView({ block: "nearest" });
+}
+function effacerCommentaire(idCommentaire, idJeu) {
+  ecrire("yams.commentaires", lire("yams.commentaires", []).filter((c) => c.id !== idCommentaire));
+  envoyer("yams_effacer_commentaire", { p_id: idCommentaire });
+  rafraichirSocial(idJeu);
+}
+
 // Renvoie true si le bouton touché était à nous.
 function gesteSocial(b) {
   const d = b.dataset;
   if (d.poster) { preparerPost(d.poster); afficher("poster"); }
   else if (d.menu) ouvrirMenu(d.menu);
+  else if (d.supprimer) confirmerSuppression(d.supprimer);
+  else if (d.supprimerOui) supprimer(d.supprimerOui);
+  else if (d.like) aimer(d.like);
+  else if (d.echanges) ouvrirEchanges(d.echanges);
+  else if (d.effacer) effacerCommentaire(d.effacer, d.jeu);
   else if (d.detail) ouvrirDetail(d.detail);
   else if ("fermerDetail" in d) fermerDetail();
   else if (d.modifier) { feuille.close(); preparerModification(d.modifier); afficher("poster"); }
@@ -300,6 +400,7 @@ function fil() {
         ${vueDe(j)}
         <div class="gagne">${gagnants.map((g) => photo(g.joueur, "", "joie")).join("")}<p>${gagnants.length > 1 ? `Égalité, ${c[0].points}` : `${joueur(c[0].joueur).nom} gagne, ${c[0].points}`}</p></div>
         ${autres.length ? `<ol>${autres.map((e) => `<li>${joueur(e.joueur).nom} <strong>${e.points}</strong></li>`).join("")}</ol>` : ""}
+        <div data-social="${propre(j.id)}">${social(j.id)}</div>
       </div>
     </article>`;
   };
@@ -338,7 +439,7 @@ function ecranDetail() {
     </header>
     <section class="bande blanche">
       <ol class="course">${c.map((e) => `<li class="${theme(e.joueur)}"><span class="piste" style="--k:${e.points / c[0].points}"><span class="nom">${joueur(e.joueur).nom}</span>${photo(e.joueur, "tete", e.rang === 1 ? "joie" : e.rang === c.length ? "triste" : "sourire")}</span><strong>${e.points}</strong></li>`).join("")}</ol>
-      ${j.poste ? "" : `<button class="bouton" data-poster="${propre(j.id)}">Poster la partie</button>`}
+      ${j.poste ? `<div data-social="${propre(j.id)}">${social(j.id)}</div>` : `<button class="bouton" data-poster="${propre(j.id)}">Poster la partie</button>`}
     </section>
     <section class="bande creme">
       ${j.photo || j.aPhoto ? `<figure class="polaroid">${vueDe(j)}${objet("appareil")}</figure>` : ""}

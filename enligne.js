@@ -48,6 +48,12 @@ function synchroniser() {
       await vider();
       const tout = await rpc("yams_tout", { p_code: leCode() });
       if (lire("yams.aEnvoyer", []).length) return;
+      const social = () => JSON.stringify([lire("yams.likes", []), lire("yams.commentaires", [])]);
+      const avantSocial = social();
+      // Absents tant que la base n'est pas à jour : on garde ceux du téléphone.
+      if (tout.likes) ecrire("yams.likes", tout.likes);
+      if (tout.commentaires) ecrire("yams.commentaires", tout.commentaires);
+      if (social() !== avantSocial) rafraichirSocial();
       const avant = JSON.stringify([parties, lire("yams.jeux", []), lire("yams.lieux", [])]);
       parties = tout.scores;
       const jeux = tout.jeux.map((j) => ({ ...j, photo: null }));
@@ -95,6 +101,8 @@ async function rejoindre(form) {
     envoyer("yams_sauver_jeu", { p_id: j.id, p_date: j.date, p_scores: j.scores });
     if (j.poste) envoyer("yams_poster", { p_id: j.id, p_lieu: j.lieu, p_photo: j.photo });
   }
+  for (const l of lire("yams.likes", [])) envoyer("yams_aimer", { p_jeu: l.jeu, p_joueur: l.joueur, p_aime: true });
+  for (const c of lire("yams.commentaires", [])) envoyer("yams_commenter", { p_id: c.id, p_jeu: c.jeu, p_joueur: c.joueur, p_texte: c.texte, p_date: c.date });
   feuille.close();
   await synchroniser();
   afficher();
