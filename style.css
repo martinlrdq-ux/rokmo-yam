@@ -281,6 +281,8 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 /* Déception */
 #moment.deception { background: #cdd7ee; }
 .deception .vedette { animation: affaisse 2.2s var(--vite) both; }
+/* Film en pleurs : cadre plus large que l'écran d'un téléphone, les fontaines sortent par les côtés. */
+.deception .vedette.sprite { width: min(480px, 123vw); height: min(480px, 123vw); animation: vedette .5s var(--vite); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 @keyframes affaisse { 0% { transform: scale(1.15); } 25% { transform: none; } 45% { transform: rotate(-5deg) translateY(6px); } 60% { transform: rotate(4deg) translateY(12px); } 100% { transform: translateY(26px) rotate(-3deg) scale(.95); } }
 .gouttes { position: absolute; inset: 0; overflow: hidden; }
 .gouttes i { position: absolute; top: -30px; width: 8px; height: 20px; border-radius: 8px; background: #6f8fd0; opacity: .6; animation: pluie 1.3s var(--t) linear infinite both; }

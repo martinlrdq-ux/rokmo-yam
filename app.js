@@ -135,12 +135,12 @@ function poser(el, im, n) {
   el.style.backgroundPosition = `${(n % COLONNES) / (COLONNES - 1) * 100}% ${lignes > 1 ? Math.floor(n / COLONNES) / (lignes - 1) * 100 : 0}%`;
 }
 
-// Grandes planches des moments « Yams ! » et « Bonus ! » : seulement celles du joueur en train de jouer (lourdes en mémoire).
+// Grandes planches des moments « Yams ! », « Bonus ! » et des déceptions (pleurs) : seulement celles du joueur en train de jouer (lourdes en mémoire).
 const IMAGES_FILM = 37;
 let grandesDe = null;
 function chargerGrandes(id) {
   if (grandesDe === id || !joueur(id).avatar) return;
-  for (const n of ["yams", "bonus"]) { delete planches[`${grandesDe}-${n}`]; charger(`${id}-${n}`); }
+  for (const n of ["yams", "bonus", "pleurs"]) { delete planches[`${grandesDe}-${n}`]; charger(`${id}-${n}`); }
   grandesDe = id;
 }
 
@@ -590,11 +590,16 @@ function moment(id, genre, titre, detail, ensuite) {
 function deception(id, c, valeur, ensuite) {
   const gouttes = Array.from({ length: 14 }, (_, i) =>
     `<i style="left:${(i * 37 + 5) % 97}%;--t:${(i * .23) % 1.3}s"></i>`).join("");
+  // Film de 28 images à 12 images/s : la scène s'arrête juste avant qu'il ne reboucle.
+  const film = `${id}-pleurs`;
+  const vedette = planches[film] && !calme.matches
+    ? `<span class="photo vedette sprite" data-film="${film}" data-nombre="28" data-debut="${performance.now()}" style="background-image:url(${planches[film].src});--col:${COLONNES}"></span>`
+    : photo(id, "vedette", "triste");
   scene.className = "deception";
   ouvrirScene(`<div class="gouttes">${gouttes}</div>
-    ${photo(id, "vedette", "triste")}
+    ${vedette}
     <div class="annonce">${valeur && c.id === "1" ? lettres("Ouin Ouin") : `<h2>${valeur ? "Bof…" : "Oh non…"}</h2>`}
-    <p>${joueur(id).nom}, ${valeur ? `un seul ${c.face}` : `case « ${c.nom} » barrée`}</p></div>`, 2400, ensuite);
+    <p>${joueur(id).nom}, ${valeur ? `un seul ${c.face}` : `case « ${c.nom} » barrée`}</p></div>`, vedette.includes("data-film") ? 2320 : 2400, ensuite);
 }
 scene.addEventListener("click", () => finMoment?.());
 scene.addEventListener("cancel", (e) => { e.preventDefault(); finMoment?.(); });
