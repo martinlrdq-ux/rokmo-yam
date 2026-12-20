@@ -307,7 +307,8 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 .post header p::first-letter { text-transform: uppercase; }
 .ou { width: 52px; height: 52px; flex: none; border-radius: 18px; background: var(--paille); display: grid; place-items: center; font-size: 1.75rem; }
 a.rond { color: var(--encre); }
-.post .vue { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.post .vue { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; background: var(--encre); }
+.post .vue:not([src]) { aspect-ratio: 4 / 3; }
 .post ol { padding: 8px 16px 12px; display: grid; gap: 4px; }
 .post li { display: flex; align-items: center; gap: 10px; font-weight: 700; padding: 2px 8px; border-radius: 16px; }
 .post li.premier { background: var(--paille); }
@@ -319,7 +320,7 @@ a.rond { color: var(--encre); }
 .formulaire > .champ input { font-size: 1.0625rem; font-weight: 700; background: #fff; min-height: 50px; }
 .formulaire { padding: 0 20px 20px; display: grid; gap: 14px; }
 .cliche { position: relative; min-height: 190px; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; overflow: hidden; cursor: pointer; }
-.cliche > img { width: 100%; max-height: 320px; object-fit: cover; }
+.cliche > img { width: 100%; max-height: 360px; object-fit: contain; }
 .cliche input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .cliche:focus-within { outline: 3px solid var(--encre); }
 .cliche small { color: var(--gris); }
@@ -332,6 +333,121 @@ a.rond { color: var(--encre); }
 .nouveau-lieu .champ input { font-size: 1.0625rem; font-weight: 700; }
 .emojis { display: grid; grid-template-columns: repeat(8, 1fr); }
 .emojis button { min-height: 44px; font-size: 1.375rem; }
+
+/* Menu « … » d'une partie */
+.points { width: 40px; height: 46px; display: grid; place-items: center; flex: none; margin-right: -4px; }
+.icone .gros { stroke-width: 3.6; }
+.menu { gap: 0; }
+.menu button { display: flex; align-items: center; gap: 14px; min-height: 56px; font-weight: 700; font-size: 1.0625rem; border-bottom: 1px solid rgb(11 16 32 / .1); }
+.menu .annule { justify-content: center; border: 0; }
+[data-recadrer][hidden] { display: none; }
+.recadrage canvas { justify-self: center; max-width: 100%; max-height: 46dvh; border-radius: 18px; touch-action: none; cursor: grab; background: var(--fond); }
+.recadrage .bascule { grid-template-columns: repeat(3, 1fr); margin: 0; background: var(--fond); }
+.recadrage input[type="range"] { width: 100%; min-height: 32px; }
+
+/* Bonus : retard ou avance */
+.case.bonus .intitule small { display: block; font-size: .75rem; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.marge { font-size: .75rem; font-weight: 800; padding: 0 6px; border-radius: 10px; background: #fff; }
+.retard { color: #b3122f; }
+.avance { color: #14663a; }
+
+/* Nouvelle version */
+#nouveaute { position: fixed; z-index: 9; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top)); max-width: 456px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 30px; background: var(--encre); color: #fff; font-weight: 700; font-size: .9375rem; box-shadow: 0 6px 18px rgb(11 16 32 / .3); animation: descend .45s var(--vite); }
+#nouveaute button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--jaune); color: var(--encre); font-weight: 800; }
+
+/* Les suites : les dés montent l'escalier, ou font la ola */
+#moment.petite { background: #b9ec9a; }
+#moment.grande { background: #c9bcff; }
+.suite-des { display: flex; justify-content: center; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+.suite-des span { display: block; }
+.suite-des .de { display: block; width: 46px; height: 46px; }
+.petite .suite-des { height: 90px; }
+.petite .suite-des span { translate: 0 calc(var(--i) * -13px); animation: marche-des .7s calc(.4s + var(--i) * .16s) var(--vite) backwards, rebond .5s calc(1.2s + var(--i) * .16s) ease-in-out 4 alternate; }
+@keyframes marche-des { from { opacity: 0; transform: translateX(-60px) rotate(-180deg); } }
+@keyframes rebond { to { transform: translateY(-10px); } }
+.grande .suite-des { height: 74px; }
+.grande .suite-des span { animation: ola .9s calc(.4s + var(--i) * .11s) ease-in-out infinite; }
+@keyframes ola { 0%, 50%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -26px; rotate: 180deg; } }
+:is(.petite, .grande) .cri span { animation: sautille .8s calc(.3s + var(--i) * 55ms) ease-in-out infinite both; }
+@keyframes sautille { 40% { translate: 0 -10px; scale: 1.1; } }
+.petite .vedette { animation: vedette .7s var(--vite), saute .6s .7s ease-in-out infinite alternate; }
+.grande .vedette { animation: vedette .7s var(--vite), balance 1.2s .7s ease-in-out infinite; }
+:is(.petite, .grande) .vedette { top: 34%; }
+
+/* La chenille du Yams */
+#moment.chenille { background: var(--jaune); }
+.train { position: absolute; inset: 0; overflow: hidden; }
+.wagon { position: absolute; left: -48px; top: 0; width: 96px; height: 130px; }
+.wagon[hidden] { display: none; }
+.wagon > .photo { position: absolute; left: 0; top: 0; width: 96px; height: 96px; }
+.corps { position: absolute; left: 0; top: 68px; width: 96px; height: 67px; overflow: visible; scale: var(--sens, 1) 1; }
+.corps rect { fill: var(--c); stroke: var(--encre); stroke-width: 3; }
+.corps path { fill: none; stroke: var(--encre); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.jambe { transform-box: fill-box; transform-origin: 50% 0; animation: gigote .28s ease-in-out infinite alternate; }
+.jambe.d { animation-direction: alternate-reverse; }
+@keyframes gigote { from { rotate: -28deg; } to { rotate: 28deg; } }
+
+.wagon > .photo { animation: secoue .32s ease-in-out infinite alternate; }
+.wagon:nth-child(even) > .photo { animation-direction: alternate-reverse; animation-duration: .26s; }
+@keyframes secoue { from { rotate: -13deg; scale: 1; } to { rotate: 13deg; scale: 1.18; } }
+.paroles { position: absolute; left: 12px; right: 12px; bottom: calc(26px + env(safe-area-inset-bottom)); height: 190px; display: grid; align-items: center; text-align: center; }
+.paroles p { grid-area: 1 / 1; font-size: min(2.6rem, 11vw); font-weight: 900; line-height: 1.08; letter-spacing: -.02em; opacity: 0; animation: vers var(--duree) calc(var(--k) * var(--duree)) linear both; }
+.paroles p:last-child { animation-name: dernier-vers; }
+.paroles span { display: inline-block; padding: 0 .1em; color: var(--encre); text-shadow: -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff, 3px 3px 0 #fff, 0 7px 0 rgb(11 16 32 / .25); animation: mot .5s calc(var(--k) * var(--duree) + var(--i) * 130ms) cubic-bezier(.3, 1.8, .5, 1) both, danse .42s calc(var(--i) * 90ms) ease-in-out infinite alternate; }
+.paroles span:nth-child(3n + 2) { color: #b3122f; }
+.paroles span:nth-child(3n) { color: #1d4fbf; }
+@keyframes vers { 0%, 90% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: -60% 0; } }
+@keyframes dernier-vers { 0%, 100% { opacity: 1; } }
+@keyframes mot { from { opacity: 0; transform: translateY(46px) scale(.3) rotate(-25deg); } }
+@keyframes danse { from { translate: 0 0; rotate: -4deg; } to { translate: 0 -7px; rotate: 4deg; } }
+
+/* La chance, les fiches et les badges */
+.ciel { display: block; width: 26px; height: 26px; flex: none; stroke: var(--encre); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ciel .so { fill: var(--jaune); } .ciel .nu { fill: #fff; } .ciel .noir { fill: #8d93ad; } .ciel .ec { fill: var(--jaune); } .ciel .go { fill: none; stroke: #2f6fc4; stroke-width: 2.2; }
+.partie .stage { position: relative; }
+.stage > .ciel { position: absolute; left: 16px; bottom: 16px; width: 36px; height: 36px; }
+.file button { position: relative; }
+.file .ciel { position: absolute; top: 0; right: 2px; width: 22px; height: 22px; }
+.bascule.trois { grid-template-columns: repeat(3, 1fr); }
+.palmares > .casting { padding-top: 18px; }
+.apres > h2 { font-size: 1.375rem; margin-top: 8px; }
+.note { color: var(--gris); font-size: .875rem; margin-top: -6px; }
+.fiche .stage { margin-bottom: 14px; }
+.fiche .tour .total { white-space: nowrap; padding-inline: 12px; }
+.meteo { padding: 16px; }
+.meteo h2 { font-size: 1.25rem; }
+.meteo ol { display: flex; flex-wrap: wrap; gap: 8px 4px; margin: 10px 0; }
+.meteo li { flex: 1 0 34px; max-width: 72px; display: grid; justify-items: center; font-weight: 800; font-size: .875rem; }
+.meteo li:has(.photo) { flex-basis: 60px; }
+.meteo li small { font-weight: 600; font-size: .8125rem; }
+.meteo p { font-size: .8125rem; color: var(--gris); }
+.tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tuiles.trois { grid-template-columns: repeat(3, 1fr); }
+.tuiles > div { padding: 12px 14px 14px; border-radius: 24px; min-width: 0; }
+.tuiles dt { font-size: .8125rem; font-weight: 700; color: var(--gris); }
+.tuiles dd strong { display: block; font-size: 1.5rem; font-weight: 850; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.tuiles dd small { display: block; margin-top: 3px; font-size: .8125rem; }
+.tuiles .fermee { background: transparent; border: 1.5px dashed var(--gris); }
+.badge { position: relative; flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--c); border: 3px solid #fff; box-shadow: 0 3px 0 var(--encre); }
+.badge .icone { width: 30px; height: 30px; }
+.badge text { font: 900 15px "Albert Sans", system-ui, sans-serif; fill: currentColor; stroke: none; }
+.badge i { position: absolute; top: -6px; right: -10px; padding: 0 7px; border-radius: 12px; background: var(--encre); color: #fff; font-style: normal; font-weight: 800; font-size: .8125rem; }
+.badge.aprendre { background: transparent; border: 1.5px dashed var(--gris); box-shadow: none; color: var(--gris); }
+.vitrine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 8px; }
+.vitrine li { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.vitrine strong { margin-top: 8px; font-size: .875rem; line-height: 1.15; }
+.vitrine small { margin-top: 2px; font-size: .75rem; line-height: 1.25; color: var(--gris); }
+.vitrine .aprendre strong { color: var(--gris); }
+.enjeu { display: grid; gap: 10px; }
+.enjeu .ligne { padding: 10px 14px; }
+.enjeu .nom { min-width: 0; line-height: 1.2; }
+.enjeu .nom small { display: block; font-weight: 500; font-size: .8125rem; color: var(--gris); margin-top: 2px; }
+.plus { padding: 4px 18px; }
+.plus summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.plus summary::after { content: "+"; margin-left: auto; font-size: 1.5rem; }
+.plus[open] summary::after { content: "−"; }
+.plus dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgb(11 16 32 / .1); }
+.plus dd { font-weight: 800; text-align: right; }
 
 /* Les pires : nuit rouge */
 html.nuit { background: #14060a; color: #fff; }

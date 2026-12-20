@@ -62,6 +62,8 @@ const I = {
   appareil: icone('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   epingle: icone('<path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),
   reglages: icone('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.1h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1L4.200 17l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3v-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9L4.300 7 7 4.200l.1.1a1.7 1.7 0 001.9.3 1.7 1.7 0 001-1.6V3h4v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1L19.800 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.1v4H21a1.7 1.7 0 00-1.600 1z"/>'),
+  points: icone('<path class="gros" d="M5 12h.01M12 12h.01M19 12h.01"/>'),
+  cadrage: icone('<path d="M6 2v16h16M2 6h16v16"/>'),
   crayon: icone('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
   coupe: icone('<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 14v4M8 20h8"/>'),
   melanger: icone('<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
@@ -142,7 +144,8 @@ function animerTetes(t) {
   requestAnimationFrame(animerTetes);
   for (const el of document.querySelectorAll("[data-film]")) {
     const im = planches[el.dataset.film];
-    if (im) poser(el, im, Math.floor(Math.max(0, t - el.dataset.debut) / 1000 * IMAGES_S) % IMAGES_FILM);
+    const premiere = Number(el.dataset.de ?? 0), nombre = Number(el.dataset.nombre ?? IMAGES_FILM);
+    if (im) poser(el, im, premiere + Math.floor(Math.max(0, t - el.dataset.debut) / 1000 * IMAGES_S) % nombre);
   }
   for (const el of app.querySelectorAll("[data-tete]")) {
     const id = el.dataset.tete, j = joueur(id), rang = JOUEURS.indexOf(j);
@@ -248,15 +251,26 @@ function ecranPartie() {
   const h = totalHaut(f);
   const manche = Math.min(CASES.length, Math.floor(partie.tour / partie.joueurs.length) + 1);
   const derniere = partie.historique.at(-1);
+  const rep = reperes();
+  // Le bonus se joue à 3 dés par chiffre : on compare les cases remplies à ce rythme.
+  const ecart = HAUT.reduce((t, i) => t + (f[i] === undefined ? 0 : f[i] - 3 * i), 0);
+  const jouable63 = h + HAUT.reduce((t, i) => t + (f[i] === undefined ? 5 * i : 0), 0) >= SEUIL_BONUS;
+  const [rythme, ton] = h >= SEUIL_BONUS ? ["gagné !", "avance"]
+    : !jouable63 ? ["raté", "retard"]
+    : HAUT.every((i) => f[i] === undefined) ? ["3 de chaque", ""]
+    : ecart < 0 ? [`${-ecart} de retard`, "retard"]
+    : ecart > 0 ? [`${ecart} d'avance`, "avance"] : ["dans les temps", "avance"];
 
   const ligne = (c) => {
     const v = f[c.id];
     const rempli = v !== undefined;
     const jouable = rempli || id === actif;
+    const d = c.face && rempli ? v - 3 * c.face : 0;
+    const marge = d ? `<small class="marge ${d < 0 ? "retard" : "avance"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</small>` : "";
     return `<button class="case ${rempli ? "remplie" : ""} ${v === 0 ? "barree" : ""}" data-case="${c.id}" ${jouable ? "" : "disabled"}
-      aria-label="${c.nom}, ${rempli ? `${v} points, corriger` : "à remplir"}">
+      aria-label="${c.nom}, ${rempli ? `${v} points${d ? `, ${Math.abs(d)} ${d < 0 ? "de retard" : "d'avance"}` : ""}, corriger` : "à remplir"}">
       ${c.face ? de(c.face) : ""}<span class="intitule">${c.nom}</span>
-      <span class="valeur">${rempli ? (v === 0 ? "0" : v) : ""}</span></button>`;
+      ${marge}<span class="valeur">${rempli ? (v === 0 ? "0" : v) : ""}</span></button>`;
   };
 
   return `<main class="ecran partie">
@@ -266,18 +280,18 @@ function ecranPartie() {
         <p>${id === actif ? `Tour ${manche} sur ${CASES.length}` : "Feuille de"}</p>
         <h1>${joueur(id).nom}</h1>
         <p class="total"><strong>${total(f)}</strong> points</p>
-      </div>
+      </div>${cielDe(f, rep)}
       ${plateau(id)}
     </header>
     <div class="file" role="group" aria-label="Voir la feuille d'un joueur">${partie.joueurs.map((j) => `
       <button data-voir="${j}" class="${j === actif ? "actif" : ""}" aria-pressed="${j === id}"
         aria-label="${joueur(j).nom}, ${total(partie.scores[j])} points${j === actif ? ", en train de jouer" : ""}">
-        ${tete(j, "tete")}<span>${total(partie.scores[j])}</span></button>`).join("")}
+        ${tete(j, "tete")}${cielDe(partie.scores[j], rep)}<span>${total(partie.scores[j])}</span></button>`).join("")}
     </div>
     <section class="grille" aria-label="Feuille de ${joueur(id).nom}">
       <div>${CASES.slice(0, 6).map(ligne).join("")}
         <div class="case bonus ${h >= SEUIL_BONUS ? "gagne" : ""}" style="--plein:${Math.min(100, h / SEUIL_BONUS * 100)}%">
-          <span class="intitule">Bonus</span>
+          <span class="intitule">Bonus<small class="${ton}">${rythme}</small></span>
           <span class="valeur">${h >= SEUIL_BONUS ? `+${BONUS}` : `${h}/${SEUIL_BONUS}`}</span>
         </div></div>
       <div>${CASES.slice(6).map(ligne).join("")}</div>
@@ -320,6 +334,7 @@ function fin() {
       ${marches(c)}
     </header>
     <section class="apres">${suite(c.slice(3))}
+      ${partie.jeu ? bilanDeFin(partie.jeu) : ""}
       ${partie.jeu ? lancer("Poster la partie", `data-poster="${partie.jeu}"`) : ""}
       ${partie.demo ? "" : `<button class="bouton" data-revanche>Revanche</button>`}
       <button class="bouton ${partie.demo ? "" : "secondaire"}" data-terminer>Retour à l'accueil</button>
@@ -328,21 +343,22 @@ function fin() {
 }
 
 function classement() {
-  const parJoueur = ongletScores === "joueurs";
+  const parJoueur = ongletScores === "joueurs", stats = ongletScores === "stats";
   const liste = parJoueur ? records() : toutesLesParties().slice(0, 20);
   const sans = parJoueur
     ? JOUEURS.filter((j) => !liste.some((e) => e.joueur === j.id)).map((j) => ({ joueur: j.id })) : [];
   return `<main class="ecran palmares">
     <header class="resultat">
-      <div class="bandeau"><small>Records</small><h1>Classement</h1></div>
-      <div class="bascule" role="group" aria-label="Type de classement">
-        <button data-scores="parties" aria-pressed="${!parJoueur}">Meilleures parties</button>
-        <button data-scores="joueurs" aria-pressed="${parJoueur}">Record de chacun</button>
+      <div class="bandeau"><small>${stats ? "Stats et badges" : "Records"}</small><h1>${stats ? "Les joueurs" : "Classement"}</h1></div>
+      <div class="bascule trois" role="group" aria-label="Type de classement">
+        <button data-scores="parties" aria-pressed="${ongletScores === "parties"}">Parties</button>
+        <button data-scores="joueurs" aria-pressed="${parJoueur}">Records</button>
+        <button data-scores="stats" aria-pressed="${stats}">Joueurs</button>
       </div>
-      ${marches(liste)}
+      ${stats ? "" : marches(liste)}
     </header>
-    <section class="apres">${suite([...liste.slice(3), ...sans])}
-      <button class="bouton" data-ajouter>Ajouter un score</button></section>
+    ${stats ? ecranStats() : `<section class="apres">${suite([...liste.slice(3), ...sans])}
+      <button class="bouton" data-ajouter>Ajouter un score</button></section>`}
     ${onglets("classement")}
   </main>`;
 }
@@ -379,20 +395,19 @@ async function mettreAJour(b) {
   b.disabled = true;
   b.textContent = "Mise à jour…";
   try {
-    await Promise.all(["./", "index.html", "style.css", "data.js", "social.js", "enligne.js", "app.js", "sw.js", "manifest.webmanifest"]
+    await Promise.all(["./", "index.html", "version.js", "arrivee.js", "fete.js", "paroles.js", "style.css", "data.js", "social.js", "stats.js", "enligne.js", "app.js", "sw.js", "manifest.webmanifest"]
       .map((f) => fetch(f, { cache: "reload" }).then((r) => { if (!r.ok) throw new Error(f); })));
     location.reload();
   } catch {
     b.disabled = false;
-    b.textContent = "Mettre à jour l'appli";
-    $(".message", feuille).textContent = "Pas de réseau, réessaie.";
+    b.textContent = "Pas de réseau, réessayer";
   }
 }
 
 /* ---------- navigation ---------- */
 let ecran = "accueil";
 let dernierActif = null;
-const ECRANS = { accueil, joueurs, partie: ecranPartie, fin, classement, fil, poster, pires: ecranPires };
+const ECRANS = { accueil, joueurs, partie: ecranPartie, fin, classement, fil, poster, pires: ecranPires, fiche: ficheJoueur };
 function afficher(nom = ecran) {
   const change = nom !== ecran;
   ecran = nom;
@@ -494,10 +509,13 @@ function enregistrer(valeur) {
   clearTimeout(minuterie);
   if (avant !== undefined) { minuterie = setTimeout(suivant, 900); return; }
   const bonus = !bonusAvant && totalHaut(f) >= SEUIL_BONUS;
-  if (idCase === "yams" && valeur) minuterie = setTimeout(() => moment(id, "yams", "Yams !", "50 points", suivant), 450);
+  if (idCase === "yams" && valeur) partie.joueurs.forEach(chargerReactions);
+  if (idCase === "yams" && valeur) minuterie = setTimeout(() => moment(id, "yams", "Yams !", "50 points", () => chenille(id, suivant)), 450);
   else if (bonus) minuterie = setTimeout(() => moment(id, "bonus", "Bonus !", "35 points de plus", suivant), 450);
   else if (idCase === "brelan" && valeur) minuterie = setTimeout(() => moment(id, "brelan", "Brelaaaax", `brelan à ${valeur}`, suivant), 450);
   else if (idCase === "carre" && valeur) minuterie = setTimeout(() => moment(id, "carre", "Carrelinnngue", "carré, 40 points", suivant), 450);
+  else if (idCase === "petite" && valeur) minuterie = setTimeout(() => moment(id, "petite", "Petiiite suite", "30 points", suivant), 450);
+  else if (idCase === "grande" && valeur) minuterie = setTimeout(() => moment(id, "grande", "Grande suiiite", "40 points", suivant), 450);
   else if (decu) minuterie = setTimeout(() => deception(id, c, valeur, suivant), 450);
   else minuterie = setTimeout(suivant, reussite ? 1600 : 900);
 }
@@ -517,7 +535,9 @@ function annuler() {
 function sauver() {
   if (partie && finie() && !partie.demo && !partie.enregistree) {
     const scores = partie.joueurs.map((id) => ({ joueur: id, points: total(partie.scores[id]) }));
-    partie.jeu = creerJeu(scores);
+    // La feuille complète et l'ordre des cases restent avec la partie : toutes les statistiques viennent de là (stats.js).
+    partie.jeu = creerJeu(scores.map((s) => ({ ...s, feuille: partie.scores[s.joueur],
+      ordre: partie.historique.filter((h) => h.joueur === s.joueur && h.avant === null).map((h) => h.case) })));
     const nouveaux = scores.map((s) => ({ ...s, id: `${partie.jeu}-${s.joueur}`, date: new Date().toISOString() }));
     parties.push(...nouveaux);
     for (const s of nouveaux) envoyer("yams_ajouter_score", { p_id: s.id, p_joueur: s.joueur, p_points: s.points, p_date: s.date, p_manuel: false });
@@ -543,13 +563,16 @@ function ouvrirScene(html, duree, ensuite) {
 // Le mot arrive lettre par lettre ; chaque lettre a ensuite sa propre danse (style.css).
 const lettres = (mot) => `<h2 class="cri" aria-label="${mot}">${[...mot].map((l, i) =>
   `<span aria-hidden="true" style="--i:${i}">${l === " " ? "&nbsp;" : l}</span>`).join("")}</h2>`;
-const DUREES = { yams: 4200, bonus: 3400, brelan: 2600, carre: 2600 };
+const DUREES = { yams: 3200, bonus: 3400, brelan: 3000, carre: 3000, petite: 3200, grande: 3600 };
+// Deux films par joueur (« C'est moi ?! » et le fou furieux), partagés entre les grands moments.
+const FILMS = { yams: "yams", bonus: "bonus", brelan: "bonus", carre: "yams", petite: "yams", grande: "bonus" };
+const SUITES = { petite: [1, 2, 3, 4], grande: [2, 3, 4, 5, 6] };
 function moment(id, genre, titre, detail, ensuite) {
   const papiers = Array.from({ length: genre === "yams" ? 90 : 44 }, (_, i) => {
     const a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 320;
     return `<i class="c${i % 4}" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--r:${Math.random() * 900 - 450}deg;--t:${Math.random() * (genre === "yams" ? 1.8 : .25)}s"></i>`;
   }).join("");
-  const film = `${id}-${genre}`;
+  const film = `${id}-${FILMS[genre]}`;
   const vedette = planches[film] && !calme.matches
     ? `<span class="photo vedette sprite" data-film="${film}" data-debut="${performance.now()}" style="background-image:url(${planches[film].src});--col:${COLONNES}"></span>`
     : photo(id, "vedette", "joie");
@@ -557,7 +580,8 @@ function moment(id, genre, titre, detail, ensuite) {
   ouvrirScene(`<div class="soleil"></div>
     <div class="papiers">${papiers}</div>
     ${vedette}
-    <div class="annonce">${genre === "brelan" || genre === "carre" ? lettres(titre) : `<h2>${titre}</h2>`}<p>${joueur(id).nom}, ${detail}</p></div>`, DUREES[genre], ensuite);
+    <div class="annonce">${SUITES[genre] ? `<div class="suite-des">${SUITES[genre].map((n, i) => `<span style="--i:${i}">${de(n)}</span>`).join("")}</div>` : ""}
+    ${genre === "yams" || genre === "bonus" ? `<h2>${titre}</h2>` : lettres(titre)}<p>${joueur(id).nom}, ${detail}</p></div>`, DUREES[genre], ensuite);
 }
 function deception(id, c, valeur, ensuite) {
   const gouttes = Array.from({ length: 14 }, (_, i) =>
@@ -648,6 +672,7 @@ document.addEventListener("click", (e) => {
   else if (d.valeur !== undefined) enregistrer(Number(d.valeur));
   else if ("fermer" in d) feuille.close();
   else if ("ajouter" in d) ouvrirAjout();
+  else if (d.fiche) { ficheDe = d.fiche; chargerReactions(ficheDe); afficher("fiche"); }
   else if (d.qui) {
     ajoutQui = d.qui;
     for (const x of feuille.querySelectorAll("[data-qui]")) x.setAttribute("aria-pressed", x.dataset.qui === ajoutQui);
@@ -668,6 +693,7 @@ document.addEventListener("click", (e) => {
     for (const x of feuille.querySelectorAll("[data-peindre]")) x.setAttribute("aria-pressed", x === b);
   }
   else if ("notifs" in d) activerNotifications(b);
+  else if ("installer" in d) installer();
   else if (d.scores) { ongletScores = d.scores; afficher(); entrer(); $(`[data-scores="${d.scores}"]`, app).focus({ preventScroll: true }); }
   else if ("revanche" in d) nouvelle(partie.joueurs);
   else if ("terminer" in d) {
@@ -690,6 +716,13 @@ synchroniser();
 /* ---------- ouverture ---------- */
 const ouverture = $("#ouverture");
 ouverture.innerHTML = logo();
-const passer = () => { ouverture.classList.add("partie-finie"); setTimeout(() => ouverture.remove(), 400); };
+let passee = false;
+const passer = () => {
+  if (passee) return;
+  passee = true;
+  ouverture.classList.add("partie-finie");
+  setTimeout(() => { ouverture.remove(); proposer(); }, 400);
+};
+verifierVersion();
 const attente = setTimeout(passer, calme.matches ? 800 : 2200);
 ouverture.addEventListener("click", () => { clearTimeout(attente); passer(); });

@@ -15,8 +15,23 @@ const dansLOrdre = (scores) => rangs([...scores].sort((a, b) => b.points - a.poi
 function creerJeu(scores) {
   const jeu = { id: `${Date.now()}`, date: new Date().toISOString(), scores, lieu: null, photo: null, poste: false };
   ecrire("yams.jeux", [...lesJeux(), jeu]);
+  ecrire("yams.miens", [...lire("yams.miens", []), jeu.id]);
   envoyer("yams_sauver_jeu", { p_id: jeu.id, p_date: jeu.date, p_scores: scores });
   return jeu.id;
+}
+
+// Seul le téléphone qui a tenu la partie peut la modifier. Avant le 20/12/2026, ce n'était pas noté : ouvert à tous.
+const AUTEUR_NOTE_DEPUIS = 1797786863829;
+const peutModifier = (j) => Number(j.id) < AUTEUR_NOTE_DEPUIS || lire("yams.miens", []).includes(j.id);
+function ouvrirMenu(idJeu) {
+  const jeu = lesJeux().find((j) => j.id === idJeu);
+  feuille.className = "";
+  feuille.innerHTML = `<div class="tiroir menu">
+    <button data-modifier="${propre(idJeu)}">${I.crayon}Modifier la partie</button>
+    ${jeu.photo || jeu.aPhoto ? `<button data-recadrer="${propre(idJeu)}">${I.cadrage}Recadrer la photo</button>` : ""}
+    <button class="annule" data-fermer>Annuler</button>
+  </div>`;
+  feuille.showModal();
 }
 
 /* ---------- poster la partie ---------- */
@@ -76,6 +91,7 @@ function poster() {
         ${image}
         <input type="file" accept="image/*" data-photo aria-label="Choisir une photo">
       </label>
+      <button type="button" class="lien" data-recadrer="${propre(jeu.id)}" ${brouillon.photo || (brouillon.edition && jeu.aPhoto) ? "" : "hidden"}>${I.cadrage}Recadrer la photo</button>
       ${brouillon.edition ? `<label class="champ">Date<input type="date" name="jour" value="${brouillon.jour}" data-jour></label>` : ""}
       <h3>Où avez-vous joué ?</h3>
       <div class="puces" role="group" aria-label="Lieu de la partie">${lesLieux().map(puceLieu).join("")}
@@ -113,10 +129,90 @@ document.addEventListener("change", async (e) => {
   if (!e.target.matches("[data-photo]") || !e.target.files[0]) return;
   const zone = e.target.closest(".cliche"), champ = e.target;
   try {
-    brouillon.photo = await reduire(champ.files[0]);
-    zone.innerHTML = `<img src="${brouillon.photo}" alt="Photo choisie">`;
-    zone.append(champ);
+    brouillon.photo = brouillon.entiere = await reduire(champ.files[0]);
+    montrerPhoto(zone, champ);
+    champ.value = "";
+    await recadrer();
   } catch { $(".poster .message").textContent = "Cette photo ne s'ouvre pas, essaie une autre."; }
+});
+
+function montrerPhoto(zone = $(".cliche", app), champ = $("[data-photo]", app)) {
+  zone.innerHTML = `<img src="${brouillon.photo}" alt="Photo choisie">`;
+  zone.append(champ);
+  $("[data-recadrer]", app).hidden = false;
+}
+
+/* ---------- recadrer ---------- */
+const FORMATS = [["entiere", "Entière", 0], ["paysage", "Paysage", 4 / 3], ["carre", "Carré", 1]];
+let cadre = null; // { image, format, zoom, x, y } : x et y placent le cadre, de 0 à 1
+async function recadrer() {
+  const message = $(".poster .message");
+  // Photo déjà publiée : on la relit, sauf si l'originale est encore là.
+  let source = brouillon.entiere ?? brouillon.photo;
+  if (!source) {
+    message.textContent = "Chargement de la photo…";
+    source = await (photosLues.get(brouillon.jeu) ?? rpc("yams_photo", { p_code: leCode(), p_id: brouillon.jeu })).catch(() => null);
+  }
+  if (!source?.startsWith("data:image/")) { message.textContent = "La photo n'est pas disponible sans réseau."; return; }
+  message.textContent = "";
+  const image = new Image();
+  image.src = brouillon.entiere = source;
+  await image.decode();
+  cadre = { image, format: "entiere", zoom: 1, x: .5, y: .5 };
+  feuille.className = "";
+  feuille.innerHTML = `<div class="tiroir recadrage">
+    <header><h2>Recadrer</h2><button class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
+    <p>Glisse la photo pour la placer.</p>
+    <canvas aria-label="Aperçu de la photo recadrée"></canvas>
+    <div class="bascule" role="group" aria-label="Format">${FORMATS.map(([id, nom]) => `<button data-format="${id}" aria-pressed="${id === "entiere"}">${nom}</button>`).join("")}</div>
+    <label class="champ">Zoom<input type="range" data-zoom min="1" max="3" step="0.01" value="1"></label>
+    <button class="bouton" data-garder>Garder ce cadrage</button>
+  </div>`;
+  if (!feuille.open) feuille.showModal();
+  dessinerCadre();
+}
+// La portion de la photo gardée par le cadrage courant.
+function portion() {
+  const { image: { naturalWidth: l, naturalHeight: h }, format, zoom, x, y } = cadre;
+  const r = FORMATS.find((f) => f[0] === format)[2] || l / h;
+  const pl = Math.min(l, h * r) / zoom, ph = pl / r;
+  return { sx: (l - pl) * x, sy: (h - ph) * y, pl, ph };
+}
+function dessinerCadre() {
+  const toile = $("canvas", feuille), { sx, sy, pl, ph } = portion();
+  const k = Math.min(1, 1080 / Math.max(pl, ph));
+  toile.width = Math.round(pl * k);
+  toile.height = Math.round(ph * k);
+  toile.getContext("2d").drawImage(cadre.image, sx, sy, pl, ph, 0, 0, toile.width, toile.height);
+}
+function garderCadrage() {
+  dessinerCadre();
+  brouillon.photo = $("canvas", feuille).toDataURL("image/jpeg", 0.8);
+  cadre = null;
+  feuille.close();
+  montrerPhoto();
+}
+let prise = null;
+document.getElementById("saisie").addEventListener("pointerdown", (e) => {
+  if (!e.target.matches(".recadrage canvas")) return;
+  prise = { x: e.clientX, y: e.clientY };
+  e.target.setPointerCapture(e.pointerId);
+});
+document.getElementById("saisie").addEventListener("pointermove", (e) => {
+  if (!prise || !cadre) return;
+  const { naturalWidth: l, naturalHeight: h } = cadre.image, { pl, ph } = portion();
+  const k = pl / e.target.clientWidth;
+  const borne = (v) => Math.min(1, Math.max(0, v));
+  if (l - pl > 1) cadre.x = borne(cadre.x - (e.clientX - prise.x) * k / (l - pl));
+  if (h - ph > 1) cadre.y = borne(cadre.y - (e.clientY - prise.y) * k / (h - ph));
+  prise = { x: e.clientX, y: e.clientY };
+  dessinerCadre();
+});
+for (const fin of ["pointerup", "pointercancel"]) document.getElementById("saisie").addEventListener(fin, () => { prise = null; });
+document.getElementById("saisie").addEventListener("input", (e) => {
+  if (!e.target.matches("[data-zoom]") || !cadre) return;
+  cadre.zoom = Number(e.target.value);
+  dessinerCadre();
 });
 
 function ajouterLieu(form) {
@@ -156,7 +252,18 @@ function publier() {
 function gesteSocial(b) {
   const d = b.dataset;
   if (d.poster) { preparerPost(d.poster); afficher("poster"); }
-  else if (d.modifier) { preparerModification(d.modifier); afficher("poster"); }
+  else if (d.menu) ouvrirMenu(d.menu);
+  else if (d.modifier) { feuille.close(); preparerModification(d.modifier); afficher("poster"); }
+  else if (d.recadrer) {
+    if (ecran !== "poster") { feuille.close(); preparerModification(d.recadrer); afficher("poster"); }
+    recadrer();
+  }
+  else if (d.format) {
+    cadre.format = d.format;
+    for (const x of feuille.querySelectorAll("[data-format]")) x.setAttribute("aria-pressed", x === b);
+    dessinerCadre();
+  }
+  else if ("garder" in d) garderCadrage();
   else if (d.lieu) choisirLieu(d.lieu);
   else if ("modifierLieu" in d) ouvrirLieu(lieuAjoute(brouillon.lieu));
   else if ("nouveauLieu" in d) {
@@ -182,7 +289,7 @@ function fil() {
       <header><span class="ou" aria-hidden="true">${propre(lieu?.emoji ?? "🎲")}</span>
         <div><h2>${lieu ? propre(lieu.nom) : "Quelque part"}</h2><p>${quand(j.date)}</p></div>
         ${lieu ? `<a class="rond" href="${propre(carteDe(lieu.adresse))}" target="_blank" rel="noopener" aria-label="Voir ${propre(lieu.nom)} sur Google Maps">${I.epingle}</a>` : ""}
-        <button class="rond" data-modifier="${propre(j.id)}" aria-label="Modifier la partie du ${quand(j.date)}">${I.crayon}</button></header>
+        ${peutModifier(j) ? `<button class="points" data-menu="${propre(j.id)}" aria-label="Options de la partie du ${quand(j.date)}">${I.points}</button>` : ""}</header>
       ${j.photo ? `<img class="vue" src="${propre(j.photo)}" alt="Photo de la partie">` : j.aPhoto ? `<img class="vue" data-photo-de="${propre(j.id)}" alt="Photo de la partie">` : ""}
       <ol>${c.map((e) => `<li class="${e.rang === 1 ? "premier" : ""}"><span class="rang">${e.rang}</span>${photo(e.joueur, "tete", e.rang === 1 ? "joie" : "sourire")}<span class="nom">${joueur(e.joueur).nom}</span><strong>${e.points}</strong></li>`).join("")}</ol>
     </article>`;
