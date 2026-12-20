@@ -299,33 +299,36 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 .message { min-height: 1.35em; font-weight: 600; }
 .ajouts li { display: flex; justify-content: space-between; align-items: center; }
 
-/* Le fil : chaque carte prend la couleur du gagnant */
-.fil .apres { gap: 18px; }
-.post { position: relative; display: grid; grid-template-columns: 112px 1fr; overflow: hidden; transition: transform .15s var(--vite); }
-.post:has(h2 button:active) { transform: scale(.98); }
-.post .vue { grid-column: 1 / -1; display: block; width: 100%; height: 140px; object-fit: cover; background: var(--rayon); }
-.gagnant { background: var(--c); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 8px 6px 10px; line-height: 1.1; text-align: center; }
-.gagnant .photo { width: 92px; height: 92px; rotate: -4deg; }
-.post:has(.vue) .gagnant .photo { margin-top: -34px; }
-.gagnant strong { font-size: 1.75rem; font-weight: 900; letter-spacing: -.03em; }
-.gagnant span { font-weight: 700; }
-.infos { min-width: 0; padding: 10px 8px 10px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-.post header { display: flex; align-items: flex-start; gap: 4px; }
-.post header div { flex: 1; min-width: 0; }
-.post h2 { font-size: 1.1875rem; overflow-wrap: anywhere; }
-.post header p { font-size: .8125rem; color: var(--gris); margin-top: 2px; }
-.post header p::first-letter { text-transform: uppercase; }
-.post header > :is(.rond, .points) { position: relative; z-index: 1; width: 40px; height: 40px; margin: 0; }
-.post h2 button { text-align: left; letter-spacing: inherit; font-weight: inherit; }
-.post h2 button::after { content: ""; position: absolute; inset: 0; border-radius: 30px; }
-.post h2 button:focus-visible { outline: none; }
-.post h2 button:focus-visible::after { outline: 3px solid var(--encre); outline-offset: -5px; }
+/* Le fil : une frise par jour, l'heure à gauche, la tête du gagnant collée sur la photo */
+.fil .apres { gap: 0; padding: 8px 16px 24px; }
+.fil .apres > .bouton { margin-top: 10px; }
+.fil .date { font-size: 1.125rem; padding: 14px 0 12px; }
+.fil .date::first-letter { text-transform: uppercase; }
+.post { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding-bottom: 26px; transition: transform .15s var(--vite); }
+.post:has(h3 button:active) { transform: scale(.98); }
+.post::before { content: ""; position: absolute; left: 22px; top: 26px; bottom: 4px; width: 2px; background: rgb(11 16 32 / .14); }
+.post time { height: 22px; border-radius: 11px; background: #fff; font-size: .8125rem; font-weight: 800; line-height: 22px; text-align: center; }
+.post header { display: flex; align-items: center; margin: -11px -10px 0 0; min-height: 44px; }
+.post h3 { flex: 1; min-width: 0; font-size: 1rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.post h3 button { text-align: left; font-weight: inherit; }
+.post h3 button::after { content: ""; position: absolute; inset: 0; border-radius: 20px; }
+.post h3 button:focus-visible { outline: none; }
+.post h3 button:focus-visible::after { outline: 3px solid var(--encre); }
+/* Petits dessins, mais zone de toucher de 44 px. */
+.post header > :is(.rond, .points) { position: relative; z-index: 1; width: 44px; height: 44px; margin: 0; border: 0; background: none; color: var(--gris); }
+.post header > .points { margin-left: -8px; }
+.post header .icone { width: 18px; height: 18px; }
 a.rond { color: var(--encre); }
-.post ol { display: flex; }
-.post li { flex: 1 1 0; min-width: 0; max-width: 62px; display: grid; justify-items: center; align-content: center; line-height: 1.15; font-size: .8125rem; }
-.post li .nom { font-weight: 600; }
-.post li strong { font-weight: 800; font-size: .9375rem; }
-.post li.reste { font-weight: 800; font-size: 1rem; color: var(--gris); }
+.post .vue { display: block; max-width: 100%; max-height: 340px; border-radius: 20px; }
+.post .vue:not([src]) { width: 100%; aspect-ratio: 4 / 3; background: var(--rayon); }
+.gagne { display: flex; align-items: flex-end; gap: 8px; }
+.vue + .gagne { margin-top: -34px; padding-left: 8px; position: relative; }
+.gagne .photo { width: 72px; height: 72px; rotate: -5deg; flex: none; }
+.gagne .photo + .photo { margin-left: -24px; }
+.gagne p { background: var(--c); border-radius: 14px; border-bottom: 3px solid var(--encre); padding: 5px 12px; font-size: .9375rem; font-weight: 800; }
+.post ol { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; font-size: .875rem; color: var(--gris); }
+.post li { white-space: nowrap; }
+.post li strong { font-weight: 800; color: var(--encre); }
 .vide { text-align: center; padding: 24px 12px; color: var(--gris); }
 [data-modifier-lieu][hidden] { display: none; }
 .formulaire .lien { justify-self: start; }

@@ -10,7 +10,7 @@ const lesJeux = () => lire("yams.jeux", []);
 const carteDe = (adresse) => /^https?:\/\//i.test(adresse)
   ? adresse : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`;
 const quand = (iso) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const quandCourt = (iso) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
 const dansLOrdre = (scores) => rangs([...scores].sort((a, b) => b.points - a.points));
 
 function creerJeu(scores) {
@@ -289,26 +289,27 @@ function fil() {
   const jeux = lesJeux().reverse();
   const lieux = lesLieux();
   const attente = jeux.find((j) => !j.poste);
-  // Carte courte, à la couleur du gagnant : toute la carte ouvre le détail, sauf les deux boutons.
-  const carte = (j) => {
-    const lieu = lieux.find((l) => l.id === j.lieu);
-    const [g, ...c] = dansLOrdre(j.scores), montres = c.length > 4 ? c.slice(0, 3) : c;
-    return `<article class="carte post ${theme(g.joueur)}">
-      ${vueDe(j)}
-      <div class="gagnant">${photo(g.joueur, "", "joie")}<strong>${g.points}</strong><span>${joueur(g.joueur).nom}</span></div>
-      <div class="infos"><header>
-        <div><h2><button data-detail="${propre(j.id)}" aria-label="Détail de la partie du ${quand(j.date)}, ${lieu ? propre(lieu.nom) : "lieu inconnu"}">${lieu ? `${propre(lieu.emoji)} ${propre(lieu.nom)}` : "Quelque part"}</button></h2><p>${quandCourt(j.date)}</p></div>
-        ${boutonsJeu(j, lieu)}</header>
-      <ol>${montres.map((e) => `<li>${photo(e.joueur, "tete", "sourire")}<span class="nom">${joueur(e.joueur).nom}</span><strong>${e.points}</strong></li>`).join("")}${
-        c.length > montres.length ? `<li class="reste">+${c.length - montres.length}</li>` : ""}</ol></div>
+  // Une frise rangée par jour : toute la partie ouvre le détail, sauf les deux boutons.
+  const etape = (j) => {
+    const lieu = lieux.find((l) => l.id === j.lieu), c = dansLOrdre(j.scores);
+    const gagnants = c.filter((e) => e.rang === 1), autres = c.filter((e) => e.rang !== 1);
+    return `<article class="post ${theme(c[0].joueur)}">
+      <time datetime="${propre(j.date)}">${heure(j.date)}</time>
+      <div class="recit">
+        <header><h3><button data-detail="${propre(j.id)}" aria-label="Détail de la partie du ${quand(j.date)} à ${heure(j.date)}, ${lieu ? propre(lieu.nom) : "lieu inconnu"}">${lieu ? `${propre(lieu.emoji)} ${propre(lieu.nom)}` : "Quelque part"}</button></h3>${boutonsJeu(j, lieu)}</header>
+        ${vueDe(j)}
+        <div class="gagne">${gagnants.map((g) => photo(g.joueur, "", "joie")).join("")}<p>${gagnants.length > 1 ? `Égalité, ${c[0].points}` : `${joueur(c[0].joueur).nom} gagne, ${c[0].points}`}</p></div>
+        ${autres.length ? `<ol>${autres.map((e) => `<li>${joueur(e.joueur).nom} <strong>${e.points}</strong></li>`).join("")}</ol>` : ""}
+      </div>
     </article>`;
   };
-  const postes = jeux.filter((j) => j.poste);
+  const postes = jeux.filter((j) => j.poste).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const frise = postes.map((j, i) => `${i && jourDe(postes[i - 1].date) === jourDe(j.date) ? "" : `<h2 class="date">${quand(j.date)}</h2>`}${etape(j)}`).join("");
   return `<main class="ecran fil">
     <header class="resultat">${tetiere("Le fil", "Les parties", "journal", "azur")}</header>
     <section class="apres">
       ${attente ? `<button class="bouton" data-poster="${attente.id}">Poster la partie du ${quand(attente.date)}</button>` : ""}
-      ${postes.length ? postes.map(carte).join("") : `<p class="vide">Aucune partie postée pour l'instant. À la fin d'une partie, touche « Poster la partie ».</p>`}
+      ${postes.length ? frise : `<p class="vide">Aucune partie postée pour l'instant. À la fin d'une partie, touche « Poster la partie ».</p>`}
     </section>
     ${onglets("fil")}
   </main>`;
