@@ -62,6 +62,7 @@ const I = {
   appareil: icone('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   epingle: icone('<path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),
   reglages: icone('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.1h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1L4.200 17l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3v-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9L4.300 7 7 4.200l.1.1a1.7 1.7 0 001.9.3 1.7 1.7 0 001-1.6V3h4v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1L19.800 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.1v4H21a1.7 1.7 0 00-1.600 1z"/>'),
+  crayon: icone('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
   coupe: icone('<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 14v4M8 20h8"/>'),
   melanger: icone('<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
 };
@@ -404,7 +405,7 @@ function afficher(nom = ecran) {
     if (change) dernierActif = actif;
     else if (actif !== dernierActif && !vue) { dernierActif = actif; $(".stage", app).classList.add("nouveau-tour"); }
   }
-  if (nom === "fil") chargerPhotos();
+  if (nom === "fil" || nom === "poster") chargerPhotos();
   const file = $(".file", app);
   if (file) {
     const b = $('[aria-pressed="true"]', file);
@@ -495,6 +496,8 @@ function enregistrer(valeur) {
   const bonus = !bonusAvant && totalHaut(f) >= SEUIL_BONUS;
   if (idCase === "yams" && valeur) minuterie = setTimeout(() => moment(id, "yams", "Yams !", "50 points", suivant), 450);
   else if (bonus) minuterie = setTimeout(() => moment(id, "bonus", "Bonus !", "35 points de plus", suivant), 450);
+  else if (idCase === "brelan" && valeur) minuterie = setTimeout(() => moment(id, "brelan", "Brelaaaax", `brelan à ${valeur}`, suivant), 450);
+  else if (idCase === "carre" && valeur) minuterie = setTimeout(() => moment(id, "carre", "Carrelinnngue", "carré, 40 points", suivant), 450);
   else if (decu) minuterie = setTimeout(() => deception(id, c, valeur, suivant), 450);
   else minuterie = setTimeout(suivant, reussite ? 1600 : 900);
 }
@@ -537,6 +540,10 @@ function ouvrirScene(html, duree, ensuite) {
   const t = setTimeout(() => finMoment?.(), duree);
   finMoment = () => { clearTimeout(t); finMoment = null; if (scene.open) scene.close(); scene.innerHTML = ""; ensuite(); };
 }
+// Le mot arrive lettre par lettre ; chaque lettre a ensuite sa propre danse (style.css).
+const lettres = (mot) => `<h2 class="cri" aria-label="${mot}">${[...mot].map((l, i) =>
+  `<span aria-hidden="true" style="--i:${i}">${l === " " ? "&nbsp;" : l}</span>`).join("")}</h2>`;
+const DUREES = { yams: 4200, bonus: 3400, brelan: 2600, carre: 2600 };
 function moment(id, genre, titre, detail, ensuite) {
   const papiers = Array.from({ length: genre === "yams" ? 90 : 44 }, (_, i) => {
     const a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 320;
@@ -550,7 +557,7 @@ function moment(id, genre, titre, detail, ensuite) {
   ouvrirScene(`<div class="soleil"></div>
     <div class="papiers">${papiers}</div>
     ${vedette}
-    <div class="annonce"><h2>${titre}</h2><p>${joueur(id).nom}, ${detail}</p></div>`, genre === "yams" ? 4200 : 3400, ensuite);
+    <div class="annonce">${genre === "brelan" || genre === "carre" ? lettres(titre) : `<h2>${titre}</h2>`}<p>${joueur(id).nom}, ${detail}</p></div>`, DUREES[genre], ensuite);
 }
 function deception(id, c, valeur, ensuite) {
   const gouttes = Array.from({ length: 14 }, (_, i) =>
@@ -558,7 +565,7 @@ function deception(id, c, valeur, ensuite) {
   scene.className = "deception";
   ouvrirScene(`<div class="gouttes">${gouttes}</div>
     ${photo(id, "vedette", "triste")}
-    <div class="annonce"><h2>${valeur ? "Bof…" : "Oh non…"}</h2>
+    <div class="annonce">${valeur && c.id === "1" ? lettres("Ouin Ouin") : `<h2>${valeur ? "Bof…" : "Oh non…"}</h2>`}
     <p>${joueur(id).nom}, ${valeur ? `un seul ${c.face}` : `case « ${c.nom} » barrée`}</p></div>`, 2400, ensuite);
 }
 scene.addEventListener("click", () => finMoment?.());

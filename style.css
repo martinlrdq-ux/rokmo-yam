@@ -197,6 +197,24 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 @keyframes annonce { from { transform: translateY(130%); } }
 @keyframes papier { from { transform: scale(0); opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); opacity: 0; } }
 
+/* Les cris : Brelaaaax se prélasse, Carrelinnngue tourne sur ses coins, Ouin Ouin pleure. */
+.annonce .cri { display: flex; justify-content: center; white-space: nowrap; font-size: min(3.4rem, 13vw); }
+.cri span { display: inline-block; }
+#moment.brelan { background: var(--ciel); }
+.brelan .cri span { animation: relax 1.3s calc(.3s + var(--i) * 90ms) ease-in-out infinite both; }
+@keyframes relax { 50% { translate: 0 -14px; rotate: 7deg; scale: 1 1.18; } }
+.brelan .vedette { animation: vedette .7s var(--vite), balance 1.6s .7s ease-in-out infinite; }
+@keyframes balance { 25% { rotate: -9deg; } 75% { rotate: 9deg; } }
+#moment.carre { background: var(--jaune); }
+.annonce .cri:has(span:nth-child(12)) { font-size: min(2.6rem, 10vw); }
+.carre .cri span { animation: toupie 1.2s calc(.3s + var(--i) * 60ms) cubic-bezier(.3, 1.5, .5, 1) infinite both; }
+@keyframes toupie { 0%, 55%, 100% { rotate: 0deg; } 30% { rotate: 360deg; translate: 0 -12px; } }
+.carre .vedette { animation: vedette .7s var(--vite), saute .6s .7s ease-in-out infinite alternate; }
+@keyframes saute { to { translate: -50% -58%; rotate: 5deg; } }
+.deception .cri { color: #2f4a86; }
+.deception .cri span { animation: sanglot .5s calc(var(--i) * 70ms) ease-in-out infinite alternate both; }
+@keyframes sanglot { to { translate: 0 8px; rotate: -6deg; scale: 1.05 .9; } }
+
 /* Fin de partie et classement */
 .resultat { text-align: center; padding: calc(16px + env(safe-area-inset-top)) 20px 0; }
 .bandeau { position: relative; margin-top: 12px; padding: 18px 12px; border-radius: 34px; background: var(--rose); border-bottom: 4px solid var(--encre); }
@@ -296,6 +314,9 @@ a.rond { color: var(--encre); }
 .post li .rang { width: 16px; font-weight: 800; }
 .post li .nom { flex: 1; }
 .vide { text-align: center; padding: 24px 12px; color: var(--gris); }
+[data-modifier-lieu][hidden] { display: none; }
+.formulaire .lien { justify-self: start; }
+.formulaire > .champ input { font-size: 1.0625rem; font-weight: 700; background: #fff; min-height: 50px; }
 .formulaire { padding: 0 20px 20px; display: grid; gap: 14px; }
 .cliche { position: relative; min-height: 190px; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; overflow: hidden; cursor: pointer; }
 .cliche > img { width: 100%; max-height: 320px; object-fit: cover; }
