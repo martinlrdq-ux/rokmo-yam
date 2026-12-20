@@ -61,6 +61,7 @@ const I = {
   nuage: icone('<path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.2A3.5 3.5 0 0117 15zM9 18l-1 3M13 18l-1 3M17 18l-1 3"/>'),
   appareil: icone('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   epingle: icone('<path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),
+  reglages: icone('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.1h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1L4.200 17l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3v-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9L4.300 7 7 4.200l.1.1a1.7 1.7 0 001.9.3 1.7 1.7 0 001-1.6V3h4v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1L19.800 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.1v4H21a1.7 1.7 0 00-1.600 1z"/>'),
   coupe: icone('<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 14v4M8 20h8"/>'),
   melanger: icone('<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
 };
@@ -195,6 +196,7 @@ function accueil() {
   const roi = toutesLesParties()[0];
   const enCours = partie && !partie.demo && !finie();
   return `<main class="ecran accueil">
+    <button class="rond roue" data-reglages aria-label="Réglages">${I.reglages}</button>
     <header class="logo"><h1>${logo()}</h1></header>
     <section class="carte heros">
       <h2>Qui sera le<br><mark>roi des dés ?</mark></h2>
@@ -208,7 +210,7 @@ function accueil() {
       ${enCours ? `${lancer("Reprendre la partie", 'data-aller="partie"')}
         <button class="bouton secondaire" data-aller="joueurs">Nouvelle partie</button>`
         : lancer("Nouvelle partie", 'data-aller="joueurs"')}
-      ${boutonFamille()}
+      ${leCode() ? "" : `<button class="lien" data-code>Rejoindre la famille</button>`}
     </section>
     ${onglets("accueil")}
   </main>`;
@@ -344,6 +346,48 @@ function classement() {
   </main>`;
 }
 
+/* ---------- réglages ---------- */
+// Nom, fond, rayons : la couleur elle-même est décrite dans style.css.
+const COULEURS = [["rose", "Rose"], ["ciel", "Ciel"], ["menthe", "Menthe"], ["mandarine", "Mandarine"], ["lavande", "Lavande"]];
+const laCouleur = () => lire("yams.couleur", "rose");
+const teinte = () => getComputedStyle(document.documentElement).getPropertyValue("--fond").trim();
+function peindre(nom = laCouleur()) {
+  document.documentElement.dataset.couleur = nom;
+  $('meta[name="theme-color"]').content = teinte();
+}
+function ouvrirReglages() {
+  const actives = lire("yams.notifs", false) && window.Notification?.permission === "granted";
+  feuille.className = "haut";
+  feuille.innerHTML = `<div class="tiroir">
+    <header><h2>Réglages</h2><button class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
+    <h3>Couleur</h3>
+    <div class="couleurs" role="group" aria-label="Couleur de l'appli">${COULEURS.map(([id, nom]) => `
+      <button data-peindre="${id}" data-couleur="${id}" aria-pressed="${id === laCouleur()}"><span></span>${nom}</button>`).join("")}</div>
+    <h3>Notifications</h3>
+    ${!leCode() ? `<button class="bouton secondaire" data-code>Rejoindre la famille d'abord</button>`
+      : actives ? `<p>Activées : tu seras prévenu des scores du top 10.</p>`
+      : `<button class="bouton secondaire" data-notifs>Me prévenir des top 10</button>`}
+    <h3>Application</h3>
+    <button class="bouton" data-maj>Mettre à jour l'appli</button>
+    <p class="message" role="status"></p>
+  </div>`;
+  if (!feuille.open) feuille.showModal();
+}
+// Redemande chaque fichier au serveur, puis recharge : plus besoin de réinstaller.
+async function mettreAJour(b) {
+  b.disabled = true;
+  b.textContent = "Mise à jour…";
+  try {
+    await Promise.all(["./", "index.html", "style.css", "data.js", "social.js", "enligne.js", "app.js", "sw.js", "manifest.webmanifest"]
+      .map((f) => fetch(f, { cache: "reload" }).then((r) => { if (!r.ok) throw new Error(f); })));
+    location.reload();
+  } catch {
+    b.disabled = false;
+    b.textContent = "Mettre à jour l'appli";
+    $(".message", feuille).textContent = "Pas de réseau, réessaie.";
+  }
+}
+
 /* ---------- navigation ---------- */
 let ecran = "accueil";
 let dernierActif = null;
@@ -353,7 +397,7 @@ function afficher(nom = ecran) {
   ecran = nom;
   app.innerHTML = ECRANS[nom]();
   document.documentElement.classList.toggle("nuit", nom === "pires");
-  $('meta[name="theme-color"]').content = nom === "pires" ? "#14060a" : "#fff4fa";
+  $('meta[name="theme-color"]').content = nom === "pires" ? "#14060a" : teinte();
   if (nom === "partie") {
     const actif = aQui();
     if (!vue) chargerGrandes(actif); // juste après une saisie, on garde celles du joueur qui vient de marquer
@@ -609,6 +653,13 @@ document.addEventListener("click", (e) => {
     dessinerAjout(saisi, `Retiré : ${joueur(e1.joueur).nom}, ${e1.points} points.`);
   }
   else if ("code" in d) ouvrirCode();
+  else if ("reglages" in d) ouvrirReglages();
+  else if ("maj" in d) mettreAJour(b);
+  else if (d.peindre) {
+    ecrire("yams.couleur", d.peindre);
+    peindre();
+    for (const x of feuille.querySelectorAll("[data-peindre]")) x.setAttribute("aria-pressed", x === b);
+  }
   else if ("notifs" in d) activerNotifications(b);
   else if (d.scores) { ongletScores = d.scores; afficher(); entrer(); $(`[data-scores="${d.scores}"]`, app).focus({ preventScroll: true }); }
   else if ("revanche" in d) nouvelle(partie.joueurs);
@@ -621,6 +672,7 @@ document.addEventListener("click", (e) => {
 app.addEventListener("submit", (e) => { e.preventDefault(); ajouterLieu(e.target); });
 feuille.addEventListener("click", (e) => { if (e.target === feuille) feuille.close(); });
 
+peindre();
 sauver();
 if (partie && finie()) partie = null;
 afficher("accueil");

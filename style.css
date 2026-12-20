@@ -29,7 +29,7 @@ h1, h2 { font-weight: 850; line-height: 1.05; letter-spacing: -.02em; text-wrap:
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.875rem; }
 ul, ol { list-style: none; padding: 0; }
-mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--ciel), -1px 2px 0 var(--ciel), 3px 3px 0 var(--ciel); }
+mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--mark, var(--ciel)), -1px 2px 0 var(--mark, var(--ciel)), 3px 3px 0 var(--mark, var(--ciel)); }
 .icone { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icone .plein { stroke-width: 3; }
 .photo { display: block; object-fit: contain; object-position: 50% 100%; user-select: none; -webkit-user-drag: none; }
@@ -41,6 +41,19 @@ mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--ciel), -1p
   background: repeating-conic-gradient(from 3deg, var(--rayon) 0 7.2deg, transparent 7.2deg 20deg);
   -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 85%); mask: radial-gradient(closest-side, #000 20%, transparent 85%);
   animation: tourne 90s linear infinite; }
+
+/* Couleurs au choix (réglages). Le rose est celle d'origine. */
+[data-couleur="ciel"] { --fond: #f1f8ff; --rayon: #d3ebff; --rose: #a9d8ff; --apres: #fff3d6; --mark: #ffb8e4; }
+[data-couleur="menthe"] { --fond: #f1fcf5; --rayon: #d2f3df; --rose: #a8e8c2; --apres: #e6f1fb; --mark: #ffe38a; }
+[data-couleur="mandarine"] { --fond: #fff6ee; --rayon: #ffe2c8; --rose: #ffbd8a; --apres: #ffeedd; --mark: #ffe38a; }
+[data-couleur="lavande"] { --fond: #f7f4ff; --rayon: #e5dcff; --rose: #cdbcff; --apres: #efe9ff; --mark: #8fd6ff; }
+[data-couleur="rose"] { --fond: #fff4fa; --rayon: #ffd9ec; --rose: #ffb8e4; --apres: #e9f0fc; --mark: #8fd6ff; }
+.roue { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border: 0; background: rgb(255 255 255 / .75); z-index: 1; }
+.roue .icone { width: 22px; height: 22px; }
+.couleurs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.couleurs button { display: grid; justify-items: center; gap: 4px; padding: 8px 0 4px; border-radius: 18px; font-size: .8125rem; font-weight: 700; border-bottom: 3px solid transparent; }
+.couleurs span { width: 40px; height: 40px; border-radius: 50%; background: var(--rose); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--encre); }
+.couleurs [aria-pressed="true"] { background: var(--fond); border-bottom-color: var(--encre); }
 
 /* Boutons */
 .bouton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 62px; padding: 6px 20px; border-radius: 32px; background: var(--encre); color: #fff; font-weight: 700; font-size: 1.125rem; transition: transform .15s var(--vite), opacity .15s; }
@@ -204,7 +217,7 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 .bloc { align-self: stretch; height: 74px; margin-top: 10px; border-radius: 10px 10px 0 0; background: linear-gradient(var(--c), transparent); box-shadow: inset 0 11px 0 rgb(11 16 32 / .07); }
 .m1 .bloc { height: 112px; } .m3 .bloc { height: 52px; }
 .podium:not(:has(.m3)) { grid-template-columns: repeat(2, 1fr); padding-inline: 10%; }
-.apres { flex: 1; display: grid; align-content: start; gap: 12px; padding: 18px 18px 24px; border-radius: 32px 32px 0 0; background: #e9f0fc; }
+.apres { flex: 1; display: grid; align-content: start; gap: 12px; padding: 18px 18px 24px; border-radius: 32px 32px 0 0; background: var(--apres, #e9f0fc); }
 .liste { display: grid; gap: 10px; }
 .ligne { display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-bottom: 3px solid rgb(11 16 32 / .12); }
 .ligne .rang { width: 30px; font-weight: 800; }

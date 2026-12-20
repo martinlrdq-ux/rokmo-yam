@@ -119,10 +119,5 @@ async function activerNotifications(b) {
   } catch { dire("Ça n'a pas marché, réessaie."); }
 }
 
-// Sur l'accueil : rejoindre la famille, puis activer les notifications.
-const boutonFamille = () => !leCode() ? `<button class="lien" data-code>Rejoindre la famille</button>`
-  : lire("yams.notifs", false) && window.Notification?.permission === "granted" ? ""
-  : `<button class="lien" data-notifs>Me prévenir des top 10</button>`;
-
 addEventListener("online", () => synchroniser());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) synchroniser(); });
