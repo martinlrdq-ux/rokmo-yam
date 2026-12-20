@@ -1,0 +1,656 @@
+const $ = (s, r = document) => r.querySelector(s);
+const app = $("#app");
+const feuille = $("#saisie");
+const scene = $("#moment");
+
+const joueur = (id) => JOUEURS.find((j) => j.id === id);
+const laCase = (id) => CASES.find((c) => c.id === id);
+const theme = (id) => `p${JOUEURS.findIndex((j) => j.id === id) % 6}`;
+// humeur : "sourire", "joie" ou "triste". Sans avatar dessiné, on garde la photo.
+const source = (id, humeur) => joueur(id).avatar ? `img/${id}-${humeur}.webp` : `img/${id}.jpg`;
+const photo = (id, cls = "", humeur = "sourire") =>
+  `<img class="photo ${joueur(id).avatar ? "avatar" : ""} ${cls}" src="${source(id, humeur)}" alt="" draggable="false">`;
+// Chargées d'avance : l'expression change sans clignoter.
+const prechargees = JOUEURS.filter((j) => j.avatar).flatMap((j) =>
+  ["sourire", "joie", "triste"].map((h) => Object.assign(new Image(), { src: source(j.id, h) })));
+
+/* ---------- mémoire du téléphone ---------- */
+const lire = (cle, defaut) => {
+  try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; }
+};
+const ecrire = (cle, v) => {
+  try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée */ }
+};
+let partie = lire("yams.partie", null);
+let parties = lire("yams.parties", []);
+let choix = [];
+let ongletScores = "parties";
+let vue = null; // joueur affiché dans la partie
+let minuterie = null;
+
+/* ---------- calculs ---------- */
+const HAUT = ["1", "2", "3", "4", "5", "6"];
+const somme = (f, ids) => ids.reduce((t, id) => t + (f[id] ?? 0), 0);
+const totalHaut = (f) => somme(f, HAUT);
+const total = (f) =>
+  somme(f, CASES.map((c) => c.id)) + (totalHaut(f) >= SEUIL_BONUS ? BONUS : 0);
+const aQui = () => partie.joueurs[partie.tour % partie.joueurs.length];
+const finie = () => partie.tour >= partie.joueurs.length * CASES.length;
+const rangs = (liste) =>
+  liste.map((e) => ({ ...e, rang: 1 + liste.filter((x) => x.points > e.points).length }));
+const classementPartie = () =>
+  rangs(partie.joueurs
+    .map((id) => ({ joueur: id, points: total(partie.scores[id]) }))
+    .sort((a, b) => b.points - a.points));
+const toutesLesParties = () =>
+  rangs([...HISTORIQUE, ...parties].sort((a, b) => b.points - a.points));
+const records = () => {
+  const vus = new Set();
+  return rangs(toutesLesParties().filter((e) => !vus.has(e.joueur) && vus.add(e.joueur)));
+};
+
+/* ---------- dessins ---------- */
+const icone = (d) =>
+  `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = {
+  retour: icone('<path d="M15 5l-7 7 7 7"/>'),
+  annuler: icone('<path d="M9 6L4 11l5 5M4 11h10a6 6 0 016 6v1"/>'),
+  fermer: icone('<path d="M6 6l12 12M18 6L6 18"/>'),
+  jouer: icone('<rect x="4" y="4" width="16" height="16" rx="4"/><path class="plein" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>'),
+  fil: icone('<rect x="4" y="3" width="16" height="11" rx="3"/><path d="M4 18h16M4 22h10"/>'),
+  nuage: icone('<path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.2A3.5 3.5 0 0117 15zM9 18l-1 3M13 18l-1 3M17 18l-1 3"/>'),
+  appareil: icone('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  epingle: icone('<path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),
+  coupe: icone('<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 14v4M8 20h8"/>'),
+  melanger: icone('<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
+};
+const POINTS = {
+  1: [[12, 12]], 2: [[8, 8], [16, 16]], 3: [[7.5, 7.5], [12, 12], [16.5, 16.5]],
+  4: [[8, 8], [16, 8], [8, 16], [16, 16]],
+  5: [[7.5, 7.5], [16.5, 7.5], [12, 12], [7.5, 16.5], [16.5, 16.5]],
+  6: [[8, 7], [16, 7], [8, 12], [16, 12], [8, 17], [16, 17]],
+};
+const de = (n) =>
+  `<svg class="de" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6"/>${
+    POINTS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.1"/>`).join("")}</svg>`;
+
+const plateau = (id) => `<div class="plateau" data-reagir="${id}">${tete(id)}</div>`;
+const lancer = (texte, attrs) => `<button class="bouton lancer" ${attrs}><span class="pastille">${I.jouer}</span>${texte}<span class="fleches">›››</span></button>`;
+
+// Logo « ROKMO YAM » en autocollant : mot, pilule jaune et dé sont séparés pour pouvoir bouger.
+const logo = () => `<svg class="enseigne" viewBox="0 0 360 272" role="img" aria-label="ROKMO YAM">
+  <g class="mot"><text x="180" y="122" textLength="312" lengthAdjust="spacingAndGlyphs">ROKMO</text></g>
+  <g class="pilule"><rect class="bord" x="40" y="134" width="280" height="126" rx="63"/><rect class="tranche" x="48" y="142" width="264" height="112" rx="56"/>
+    <rect class="jaune" x="48" y="142" width="264" height="103" rx="51"/><text x="180" y="228" textLength="208" lengthAdjust="spacingAndGlyphs">YAM</text></g>
+  <image class="de-logo" href="assets/de-logo.webp" x="276" y="-20" width="90" height="90"/>
+</svg>`;
+
+const onglets = (actif) => `
+  <nav class="onglets" aria-label="Navigation">${[["accueil", "Jouer", I.jouer], ["fil", "Le fil", I.fil], ["classement", "Classement", I.coupe], ["pires", "Les pires", I.nuage]]
+    .map(([nom, texte, dessin]) => `<button data-aller="${nom}" ${actif === nom ? 'aria-current="page"' : ""}>${dessin}${texte}</button>`).join("")}
+  </nav>`;
+
+/* ---------- têtes animées de « Qui joue ? » ---------- */
+const IMAGES_S = 12, COLONNES = 7, DUREE_CHOIX = 1500;
+const calme = matchMedia("(prefers-reduced-motion: reduce)");
+const choisiA = {}; // moment et réaction tirée pour chaque joueur touché : survit au réaffichage de l'écran
+const derniereReaction = {};
+const planches = {}; // nom de planche -> image prête
+const charger = (nom) => {
+  const im = new Image();
+  im.src = `img/${nom}.webp`;
+  return im.decode().then(() => { planches[nom] = im; }, () => {});
+};
+const base = (id) => planches[`${id}-anim`];
+for (const j of JOUEURS.filter((j) => j.anim)) {
+  charger(`${j.id}-anim`).then(() => { if (ecran === "joueurs" || ecran === "accueil") afficher(); });
+}
+// Les grosses réactions d'un joueur ne sont chargées qu'à son premier toucher, pour alléger le démarrage.
+const chargerReactions = (id) => joueur(id).anim?.reactions.forEach((x) => { if (!planches[x.planche]) charger(x.planche); });
+// Une réaction au hasard parmi celles déjà chargées, jamais deux fois la même de suite.
+function tirerReaction(id) {
+  const pretes = (joueur(id).anim?.reactions ?? []).filter((x) => planches[x.planche]);
+  const autres = pretes.filter((x) => x !== derniereReaction[id]);
+  const liste = autres.length ? autres : pretes;
+  return (derniereReaction[id] = liste[Math.floor(Math.random() * liste.length)]);
+}
+const tete = (id, cls = "", humeur = "sourire") => base(id)
+  ? `<span class="photo avatar sprite ${cls}" data-tete="${id}" style="background-image:url(${base(id).src});--col:${COLONNES}"></span>`
+  : photo(id, cls, humeur).replace("<img", `<img data-tete="${id}"`);
+const reagir = (id) => { chargerReactions(id); choisiA[id] = { t: performance.now(), reaction: tirerReaction(id) }; };
+
+// Affiche l'image n d'une planche comme fond de l'élément.
+function poser(el, im, n) {
+  const lignes = Math.round(im.naturalHeight / (im.naturalWidth / COLONNES));
+  const fond = `url("${im.src}")`;
+  if (el.style.backgroundImage !== fond) el.style.backgroundImage = fond;
+  el.style.backgroundPosition = `${(n % COLONNES) / (COLONNES - 1) * 100}% ${lignes > 1 ? Math.floor(n / COLONNES) / (lignes - 1) * 100 : 0}%`;
+}
+
+// Grandes planches des moments « Yams ! » et « Bonus ! » : seulement celles du joueur en train de jouer (lourdes en mémoire).
+const IMAGES_FILM = 37;
+let grandesDe = null;
+function chargerGrandes(id) {
+  if (grandesDe === id || !joueur(id).avatar) return;
+  for (const n of ["yams", "bonus"]) { delete planches[`${grandesDe}-${n}`]; charger(`${id}-${n}`); }
+  grandesDe = id;
+}
+
+function animerTetes(t) {
+  requestAnimationFrame(animerTetes);
+  for (const el of document.querySelectorAll("[data-film]")) {
+    const im = planches[el.dataset.film];
+    if (im) poser(el, im, Math.floor(Math.max(0, t - el.dataset.debut) / 1000 * IMAGES_S) % IMAGES_FILM);
+  }
+  for (const el of app.querySelectorAll("[data-tete]")) {
+    const id = el.dataset.tete, j = joueur(id), rang = JOUEURS.indexOf(j);
+    // Sur le podium final, le vainqueur refait la fête régulièrement.
+    if (el.closest(".fin .m1") && !calme.matches && t - (choisiA[id]?.t ?? -Infinity) > 4200) reagir(id);
+    const depuis = t - (choisiA[id]?.t ?? -Infinity);
+    const tic = Math.floor(Math.max(0, depuis) / 1000 * IMAGES_S);
+    const reaction = choisiA[id]?.reaction;
+    const enScene = reaction ? tic < reaction.images.length : depuis < DUREE_CHOIX;
+    if (base(id)) {
+      if (el.tagName !== "SPAN") continue;
+      const { repos } = j.anim;
+      const joue = enScene && reaction && !calme.matches;
+      const im = joue ? planches[reaction.planche] : base(id);
+      poser(el, im, calme.matches ? repos[0] : joue ? reaction.images[tic] : repos[Math.floor(t / 1000 * IMAGES_S + rang * 7) % repos.length]);
+    } else if (j.avatar) {
+      const src = source(id, enScene ? "joie" : "sourire");
+      if (el.getAttribute("src") !== src) el.src = src;
+    }
+    if (calme.matches) { el.style.transform = ""; continue; }
+    // Balancement saccadé à l'ancienne ; au toucher, la tête bondit puis se repose.
+    const p = Math.floor(t / 1000 * 8) / 8 * 3.2 + rang * 1.7;
+    const bond = enScene ? Math.exp(-Math.max(0, depuis) / 260) : 0;
+    el.style.transform = `translateY(${(Math.sin(p) + 1) * 1.5}%) rotate(${Math.sin(p / 2) * 1.5 + Math.sin(depuis / 45 || 0) * 9 * bond}deg) scale(${1 + (enScene ? .08 : 0) + .16 * bond})`;
+  }
+}
+
+/* ---------- petits effets ---------- */
+// Le chiffre défile de l'ancienne valeur à la nouvelle.
+function compter(el, de, a, duree = 700) {
+  if (!el || calme.matches || de === a) return;
+  const debut = performance.now();
+  el.textContent = de;
+  const pas = (t) => {
+    const k = Math.min(1, Math.max(0, t - debut) / duree);
+    el.textContent = Math.round(de + (a - de) * (1 - (1 - k) ** 3));
+    if (k < 1 && el.isConnected) requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+// Les blocs de l'écran arrivent l'un après l'autre.
+function entrer() {
+  const main = $("main", app);
+  main.classList.add("entre");
+  main.querySelectorAll(".post, .heros, .record, .tablee li, .pupitre > *, .candidat, .case, .file button, .ligne, .apres > .bouton")
+    .forEach((el, i) => el.style.setProperty("--i", Math.min(i, 16)));
+  main.querySelectorAll(".marche strong").forEach((el) => compter(el, 0, Number(el.textContent), 1300));
+}
+
+/* ---------- écrans ---------- */
+function accueil() {
+  const roi = toutesLesParties()[0];
+  const enCours = partie && !partie.demo && !finie();
+  const tablee = ["mum", "daddy", "kiki", "martal"];
+  return `<main class="ecran accueil">
+    <header class="logo"><h1>${logo()}</h1></header>
+    <section class="carte heros">
+      <h2>Qui sera le<br><mark>roi des dés ?</mark></h2>
+      <p>Lancez les vrais dés, l'appli compte.</p>
+      <img src="assets/coupe.webp" alt="">
+    </section>
+    <button class="carte record" data-aller="classement">${tete(roi.joueur, "tete", "joie")}
+      <span><small>Record de la famille</small><strong>${joueur(roi.joueur).nom} · ${roi.points} points</strong></span>
+      <span class="rond fleche" aria-hidden="true">↗</span></button>
+    <section class="tablee"><h3>La tablée</h3><ul>${tablee.map((i) => `<li data-reagir="${i}">${tete(i, "tete")}${joueur(i).nom}</li>`).join("")}</ul></section>
+    <section class="pupitre">
+      ${enCours ? `${lancer("Reprendre la partie", 'data-aller="partie"')}
+        <button class="bouton secondaire" data-aller="joueurs">Nouvelle partie</button>`
+        : lancer("Nouvelle partie", 'data-aller="joueurs"')}
+      ${boutonFamille()}
+      <button class="lien" data-demo>Maquette : voir une fin de partie</button>
+    </section>
+    ${onglets("accueil")}
+  </main>`;
+}
+
+function joueurs() {
+  const n = choix.length;
+  return `<main class="ecran choix">
+    <header class="barre">
+      <button class="rond" data-aller="accueil" aria-label="Retour">${I.retour}</button>
+      <h1>Qui joue ?</h1>
+    </header>
+    <p class="aide">Touche les joueurs dans leur ordre de passage.</p>
+    <ul class="casting">${JOUEURS.map((j) => {
+      const rang = choix.indexOf(j.id) + 1;
+      return `<li><button class="candidat ${theme(j.id)}" data-choisir="${j.id}" aria-pressed="${!!rang}"
+        aria-label="${j.nom}${rang ? `, joue en position ${rang}` : ""}">
+        <span class="cadre">${tete(j.id)}</span>
+        <span class="nom">${j.nom}</span>
+        ${rang ? `<span class="ordre">${rang}</span>` : ""}
+      </button></li>`;
+    }).join("")}</ul>
+    <footer class="actions">
+      <button class="rond" data-melanger aria-label="Tirer l'ordre au sort" ${n < 2 ? "disabled" : ""}>${I.melanger}</button>
+      ${lancer(n < 2 ? "Choisis au moins 2 joueurs" : `Jouer à ${n}`, `data-lancer ${n < 2 ? "disabled" : ""}`)}
+    </footer>
+  </main>`;
+}
+
+function ecranPartie() {
+  const actif = aQui();
+  const id = vue ?? actif;
+  const f = partie.scores[id];
+  const h = totalHaut(f);
+  const manche = Math.min(CASES.length, Math.floor(partie.tour / partie.joueurs.length) + 1);
+  const derniere = partie.historique.at(-1);
+
+  const ligne = (c) => {
+    const v = f[c.id];
+    const rempli = v !== undefined;
+    const jouable = rempli || id === actif;
+    return `<button class="case ${rempli ? "remplie" : ""} ${v === 0 ? "barree" : ""}" data-case="${c.id}" ${jouable ? "" : "disabled"}
+      aria-label="${c.nom}, ${rempli ? `${v} points, corriger` : "à remplir"}">
+      ${c.face ? de(c.face) : ""}<span class="intitule">${c.nom}</span>
+      <span class="valeur">${rempli ? (v === 0 ? "0" : v) : ""}</span></button>`;
+  };
+
+  return `<main class="ecran partie">
+    <header class="carte stage ${theme(id)}">
+      <button class="rond" data-aller="accueil" aria-label="Quitter la partie, elle reste enregistrée">${I.retour}</button>
+      <div class="tour">
+        <p>${id === actif ? `Tour ${manche} sur ${CASES.length}` : "Feuille de"}</p>
+        <h1>${joueur(id).nom}</h1>
+        <p class="total"><strong>${total(f)}</strong> points</p>
+      </div>
+      ${plateau(id)}
+    </header>
+    <div class="file" role="group" aria-label="Voir la feuille d'un joueur">${partie.joueurs.map((j) => `
+      <button data-voir="${j}" class="${j === actif ? "actif" : ""}" aria-pressed="${j === id}"
+        aria-label="${joueur(j).nom}, ${total(partie.scores[j])} points${j === actif ? ", en train de jouer" : ""}">
+        ${tete(j, "tete")}<span>${total(partie.scores[j])}</span></button>`).join("")}
+    </div>
+    <section class="grille" aria-label="Feuille de ${joueur(id).nom}">
+      <div>${CASES.slice(0, 6).map(ligne).join("")}
+        <div class="case bonus ${h >= SEUIL_BONUS ? "gagne" : ""}" style="--plein:${Math.min(100, h / SEUIL_BONUS * 100)}%">
+          <span class="intitule">Bonus</span>
+          <span class="valeur">${h >= SEUIL_BONUS ? `+${BONUS}` : `${h}/${SEUIL_BONUS}`}</span>
+        </div></div>
+      <div>${CASES.slice(6).map(ligne).join("")}</div>
+    </section>
+    <footer class="suivi">${
+      vue && vue !== actif
+        ? `<button class="bouton" data-voir="${actif}">Revenir à ${joueur(actif).nom}</button>`
+        : derniere
+          ? `<p><strong>${joueur(derniere.joueur).nom}</strong> ${laCase(derniere.case).nom} : ${derniere.valeur}</p>
+             <button class="lien" data-annuler>${I.annuler}Annuler</button>`
+          : `<p>Lance les dés, puis touche une case.</p>`}
+    </footer>
+  </main>`;
+}
+
+const listeNoms = (ids) => ids.map((i) => joueur(i).nom).join(" et ");
+const marches = (trois, humeur) => {
+  const ordre = [trois[1], trois[0], trois[2]];
+  return `<ol class="podium">${ordre.map((e, i) => e ? `
+    <li class="marche m${[2, 1, 3][i]} ${theme(e.joueur)}">
+      ${humeur ? photo(e.joueur, "", humeur) : tete(e.joueur, "", e.rang === 1 ? "joie" : "sourire")}
+      <span class="rang">${e.rang}</span><span class="nom">${joueur(e.joueur).nom}</span><strong>${e.points}</strong>
+      <div class="bloc"></div>
+    </li>` : "").join("")}</ol>`;
+};
+const suite = (liste, humeur) => liste.length ? `<ol class="liste">${liste.map((e) => `
+  <li class="ligne"><span class="rang">${e.rang ? `#${e.rang}` : ""}</span>${photo(e.joueur, "tete", humeur)}<span class="nom">${joueur(e.joueur).nom}</span>
+  ${e.points === undefined ? "<em>Aucun score</em>" : `<strong>${e.points}</strong>`}</li>`).join("")}</ol>` : "";
+
+function fin() {
+  const c = classementPartie();
+  const gagnants = c.filter((e) => e.rang === 1);
+  const place = toutesLesParties().find((e) => e.points === c[0].points)?.rang;
+  return `<main class="ecran fin">
+    <header class="resultat">
+      <h1>${gagnants.length > 1 ? `Égalité ! ${listeNoms(gagnants.map((g) => g.joueur))}` : `${joueur(c[0].joueur).nom} gagne !`}</h1>
+      <p>${partie.demo ? "Partie fictive, rien n'est enregistré."
+        : place <= 20 ? `${c[0].points} points : ${place === 1 ? "c'est le nouveau record !" : `${place}e meilleure partie de la famille.`}`
+        : `${c[0].points} points. La partie est enregistrée.`}</p>
+      ${marches(c)}
+    </header>
+    <section class="apres">${suite(c.slice(3))}
+      ${partie.jeu ? lancer("Poster la partie", `data-poster="${partie.jeu}"`) : ""}
+      ${partie.demo ? "" : `<button class="bouton" data-revanche>Revanche</button>`}
+      <button class="bouton ${partie.demo ? "" : "secondaire"}" data-terminer>Retour à l'accueil</button>
+    </section>
+  </main>`;
+}
+
+function classement() {
+  const parJoueur = ongletScores === "joueurs";
+  const liste = parJoueur ? records() : toutesLesParties().slice(0, 20);
+  const sans = parJoueur
+    ? JOUEURS.filter((j) => !liste.some((e) => e.joueur === j.id)).map((j) => ({ joueur: j.id })) : [];
+  return `<main class="ecran palmares">
+    <header class="resultat">
+      <div class="bandeau"><small>Records</small><h1>Classement</h1></div>
+      <div class="bascule" role="group" aria-label="Type de classement">
+        <button data-scores="parties" aria-pressed="${!parJoueur}">Meilleures parties</button>
+        <button data-scores="joueurs" aria-pressed="${parJoueur}">Record de chacun</button>
+      </div>
+      ${marches(liste)}
+    </header>
+    <section class="apres">${suite([...liste.slice(3), ...sans])}
+      <button class="bouton" data-ajouter>Ajouter un score</button></section>
+    ${onglets("classement")}
+  </main>`;
+}
+
+/* ---------- navigation ---------- */
+let ecran = "accueil";
+let dernierActif = null;
+const ECRANS = { accueil, joueurs, partie: ecranPartie, fin, classement, fil, poster, pires: ecranPires };
+function afficher(nom = ecran) {
+  const change = nom !== ecran;
+  ecran = nom;
+  app.innerHTML = ECRANS[nom]();
+  document.documentElement.classList.toggle("nuit", nom === "pires");
+  $('meta[name="theme-color"]').content = nom === "pires" ? "#14060a" : "#fff4fa";
+  if (nom === "partie") {
+    const actif = aQui();
+    if (!vue) chargerGrandes(actif); // juste après une saisie, on garde celles du joueur qui vient de marquer
+    if (change) dernierActif = actif;
+    else if (actif !== dernierActif && !vue) { dernierActif = actif; $(".stage", app).classList.add("nouveau-tour"); }
+  }
+  if (nom === "fil") chargerPhotos();
+  const file = $(".file", app);
+  if (file) {
+    const b = $('[aria-pressed="true"]', file);
+    file.scrollLeft = b.offsetLeft - file.offsetLeft - (file.clientWidth - b.offsetWidth) / 2;
+  }
+  if (change) {
+    entrer();
+    window.scrollTo(0, 0);
+    const t = $("h1", app);
+    t.tabIndex = -1;
+    t.focus({ preventScroll: true });
+  }
+}
+
+function nouvelle(ids) {
+  partie = { joueurs: ids, tour: 0, historique: [], scores: Object.fromEntries(ids.map((i) => [i, {}])) };
+  vue = null;
+  ecrire("yams.partie", partie);
+  afficher("partie");
+}
+
+/* ---------- saisie d'un score ---------- */
+function ouvrirSaisie(idCase) {
+  const c = laCase(idCase);
+  const id = vue ?? aQui();
+  const v = partie.scores[id][idCase];
+  const b = (val, texte, cls = "") =>
+    `<button class="touche ${cls}" data-valeur="${val}" aria-pressed="${v === val}">${texte}</button>`;
+  let corps;
+  if (c.saisie === "des") {
+    corps = `<p>Combien de ${c.nom.toLowerCase()} ?</p><div class="touches des">${
+      [1, 2, 3, 4, 5].map((n) => b(n * c.face, `<b>${n}</b><small>${n * c.face} pts</small>`)).join("")}</div>`;
+  } else if (c.saisie === "fixe") {
+    corps = `<div class="touches une">${b(c.points, `<b>Réussi</b><small>${c.points} pts</small>`)}</div>`;
+  } else {
+    corps = `<p>${c.id === "brelan" ? "3 dés identiques : total des 5 dés ?" : "Total des 5 dés ?"}</p>
+      <div class="touches sommes">${Array.from({ length: 26 }, (_, k) => b(k + 5, k + 5)).join("")}</div>`;
+  }
+  feuille.innerHTML = `<div class="tiroir">
+    <header><h2>${c.nom}</h2><button class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
+    ${corps}
+    ${b(0, "Barrer la case (0 pt)", "barrer")}
+  </div>`;
+  feuille.className = "";
+  feuille.dataset.case = idCase;
+  feuille.dataset.joueur = id;
+  feuille.showModal();
+}
+
+function enregistrer(valeur) {
+  const { case: idCase, joueur: id } = feuille.dataset;
+  feuille.close();
+  const f = partie.scores[id];
+  const avant = f[idCase];
+  const bonusAvant = totalHaut(f) >= SEUIL_BONUS;
+  if (avant === valeur) return;
+  const totalAvant = total(f);
+  partie.historique.push({ joueur: id, case: idCase, valeur, avant: avant ?? null, tour: partie.tour });
+  f[idCase] = valeur;
+  if (avant === undefined) partie.tour++;
+  ecrire("yams.partie", partie);
+
+  // On reste un instant sur la feuille du joueur pour voir son score se poser.
+  vue = id;
+  afficher("partie");
+  const posee = $(`[data-case="${idCase}"]`, app);
+  posee.classList.add(valeur ? "pose" : "rate");
+  const c = laCase(idCase);
+  const reussite = valeur > 0 && c.saisie === "fixe";
+  // Déception : case barrée, ou un seul dé dans la colonne des chiffres.
+  const decu = !valeur || (c.saisie === "des" && valeur === c.face);
+  if (reussite) reagir(id);
+  if (decu) {
+    $(".plateau", app).innerHTML = photo(id, "", "triste");
+    $(".plateau", app).classList.add("non");
+  }
+  compter($(".tour .total strong", app), totalAvant, total(f));
+  compter($(`.file [data-voir="${id}"] span:last-child`, app), totalAvant, total(f));
+  if (valeur) posee.insertAdjacentHTML("beforeend", `<span class="envol" aria-hidden="true">+${valeur}</span>`);
+  posee.focus({ preventScroll: true });
+
+  const suivant = () => {
+    vue = null;
+    if (finie()) terminerPartie(); else afficher("partie");
+  };
+  clearTimeout(minuterie);
+  if (avant !== undefined) { minuterie = setTimeout(suivant, 900); return; }
+  const bonus = !bonusAvant && totalHaut(f) >= SEUIL_BONUS;
+  if (idCase === "yams" && valeur) minuterie = setTimeout(() => moment(id, "yams", "Yams !", "50 points", suivant), 450);
+  else if (bonus) minuterie = setTimeout(() => moment(id, "bonus", "Bonus !", "35 points de plus", suivant), 450);
+  else if (decu) minuterie = setTimeout(() => deception(id, c, valeur, suivant), 450);
+  else minuterie = setTimeout(suivant, reussite ? 1600 : 900);
+}
+
+function annuler() {
+  clearTimeout(minuterie);
+  const h = partie.historique.pop();
+  if (!h) return;
+  if (h.avant === null) delete partie.scores[h.joueur][h.case];
+  else partie.scores[h.joueur][h.case] = h.avant;
+  partie.tour = h.tour;
+  vue = null;
+  ecrire("yams.partie", partie);
+  afficher("partie");
+}
+
+function sauver() {
+  if (partie && finie() && !partie.demo && !partie.enregistree) {
+    const scores = partie.joueurs.map((id) => ({ joueur: id, points: total(partie.scores[id]) }));
+    partie.jeu = creerJeu(scores);
+    const nouveaux = scores.map((s) => ({ ...s, id: `${partie.jeu}-${s.joueur}`, date: new Date().toISOString() }));
+    parties.push(...nouveaux);
+    for (const s of nouveaux) envoyer("yams_ajouter_score", { p_id: s.id, p_joueur: s.joueur, p_points: s.points, p_date: s.date, p_manuel: false });
+    envoyer("annoncer", { ids: nouveaux.map((s) => s.id) });
+    partie.enregistree = true;
+    ecrire("yams.parties", parties);
+    ecrire("yams.partie", partie);
+  }
+}
+function terminerPartie() {
+  sauver();
+  afficher("fin");
+}
+
+/* ---------- le grand moment ---------- */
+let finMoment = null;
+function ouvrirScene(html, duree, ensuite) {
+  scene.innerHTML = html;
+  scene.showModal();
+  const t = setTimeout(() => finMoment?.(), duree);
+  finMoment = () => { clearTimeout(t); finMoment = null; if (scene.open) scene.close(); scene.innerHTML = ""; ensuite(); };
+}
+function moment(id, genre, titre, detail, ensuite) {
+  const papiers = Array.from({ length: genre === "yams" ? 90 : 44 }, (_, i) => {
+    const a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 320;
+    return `<i class="c${i % 4}" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--r:${Math.random() * 900 - 450}deg;--t:${Math.random() * (genre === "yams" ? 1.8 : .25)}s"></i>`;
+  }).join("");
+  const film = `${id}-${genre}`;
+  const vedette = planches[film] && !calme.matches
+    ? `<span class="photo vedette sprite" data-film="${film}" data-debut="${performance.now()}" style="background-image:url(${planches[film].src});--col:${COLONNES}"></span>`
+    : photo(id, "vedette", "joie");
+  scene.className = genre;
+  ouvrirScene(`<div class="soleil"></div>
+    <div class="papiers">${papiers}</div>
+    ${vedette}
+    <div class="annonce"><h2>${titre}</h2><p>${joueur(id).nom}, ${detail}</p></div>`, genre === "yams" ? 4200 : 3400, ensuite);
+}
+function deception(id, c, valeur, ensuite) {
+  const gouttes = Array.from({ length: 14 }, (_, i) =>
+    `<i style="left:${(i * 37 + 5) % 97}%;--t:${(i * .23) % 1.3}s"></i>`).join("");
+  scene.className = "deception";
+  ouvrirScene(`<div class="gouttes">${gouttes}</div>
+    ${photo(id, "vedette", "triste")}
+    <div class="annonce"><h2>${valeur ? "Bof…" : "Oh non…"}</h2>
+    <p>${joueur(id).nom}, ${valeur ? `un seul ${c.face}` : `case « ${c.nom} » barrée`}</p></div>`, 2400, ensuite);
+}
+scene.addEventListener("click", () => finMoment?.());
+scene.addEventListener("cancel", (e) => { e.preventDefault(); finMoment?.(); });
+
+/* ---------- ajout d'un score à la main ---------- */
+const MAXIMUM = 385;
+let ajoutQui = null;
+const manuels = () => parties.map((e, i) => ({ ...e, i })).filter((e) => e.manuel).reverse();
+function dessinerAjout(points = "", message = "") {
+  feuille.className = "haut";
+  feuille.innerHTML = `<form class="tiroir" novalidate>
+    <header><h2>Ajouter un score</h2><button type="button" class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
+    <div class="qui" role="group" aria-label="Joueur">${JOUEURS.map((j) => `
+      <button type="button" class="${theme(j.id)}" data-qui="${j.id}" aria-pressed="${j.id === ajoutQui}">${photo(j.id, "tete")}${j.nom}</button>`).join("")}</div>
+    <label class="champ">Points de la partie<input name="points" type="number" inputmode="numeric" min="5" max="${MAXIMUM}" value="${points}" placeholder="ex. 287"></label>
+    <p class="message" role="status">${message}</p>
+    <button class="bouton">Ajouter au classement</button>
+    ${manuels().length ? `<h3>Ajoutés à la main</h3><ul class="ajouts">${manuels().map((e) => `
+      <li><span>${joueur(e.joueur).nom} · <strong>${e.points}</strong></span>
+      <button type="button" class="lien" data-retirer="${e.i}" aria-label="Retirer le score ${e.points} de ${joueur(e.joueur).nom}">Retirer</button></li>`).join("")}</ul>` : ""}
+  </form>`;
+}
+function ouvrirAjout() {
+  ajoutQui = null;
+  dessinerAjout();
+  feuille.showModal();
+}
+feuille.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (e.target.dataset.form === "code") return rejoindre(e.target);
+  const saisi = e.target.points.value, points = Number(saisi);
+  const message = $(".message", e.target);
+  if (!ajoutQui) { message.textContent = "Choisis d'abord un joueur."; return; }
+  if (!Number.isInteger(points) || points < 5 || points > MAXIMUM) { message.textContent = `Entre un score de 5 à ${MAXIMUM}.`; return; }
+  const s = { id: identifiant(), joueur: ajoutQui, points, date: new Date().toISOString(), manuel: true };
+  parties.push(s);
+  ecrire("yams.parties", parties);
+  envoyer("yams_ajouter_score", { p_id: s.id, p_joueur: s.joueur, p_points: points, p_date: s.date, p_manuel: true });
+  envoyer("annoncer", { ids: [s.id] });
+  const nom = joueur(ajoutQui).nom;
+  ajoutQui = null;
+  afficher();
+  dessinerAjout("", `C'est ajouté : ${nom}, ${points} points.`);
+});
+
+/* ---------- partie fictive pour la maquette ---------- */
+function demo() {
+  const ids = ["loul", "john", "mum", "tony", "dede"];
+  const tirage = (c) => {
+    if (c.saisie === "des") return c.face * (2 + Math.floor(Math.random() * 3));
+    if (c.saisie === "somme") return 16 + Math.floor(Math.random() * 11);
+    return Math.random() < (c.id === "yams" ? 0.35 : 0.75) ? c.points : 0;
+  };
+  const reelle = partie && !partie.demo && !finie() ? partie : null;
+  partie = {
+    demo: true, reelle, joueurs: ids, tour: ids.length * CASES.length, historique: [],
+    scores: Object.fromEntries(ids.map((i) => [i, Object.fromEntries(CASES.map((c) => [c.id, tirage(c)]))])),
+  };
+  afficher("fin");
+}
+
+/* ---------- gestes ---------- */
+document.addEventListener("click", (e) => {
+  const touchee = e.target.closest("[data-reagir]");
+  if (touchee) reagir(touchee.dataset.reagir);
+  const b = e.target.closest("button");
+  if (!b || b.disabled || gesteSocial(b)) return;
+  const d = b.dataset;
+  if (d.aller) {
+    clearTimeout(minuterie);
+    vue = null;
+    sauver();
+    if (d.aller === "joueurs") { choix = []; for (const k in choisiA) delete choisiA[k]; }
+    afficher(d.aller);
+  } else if (d.choisir) {
+    choix = choix.includes(d.choisir) ? choix.filter((x) => x !== d.choisir) : [...choix, d.choisir];
+    const pris = choix.includes(d.choisir);
+    if (pris) choisiA[d.choisir] = { t: performance.now(), reaction: tirerReaction(d.choisir) }; else delete choisiA[d.choisir];
+    if (pris) chargerReactions(d.choisir);
+    afficher();
+    const carte = $(`[data-choisir="${d.choisir}"]`, app);
+    if (pris) carte.classList.add("elu");
+    carte.focus({ preventScroll: true });
+  } else if ("melanger" in d) {
+    for (let i = choix.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [choix[i], choix[j]] = [choix[j], choix[i]];
+    }
+    afficher();
+    $("[data-melanger]", app).focus({ preventScroll: true });
+  } else if ("lancer" in d) nouvelle(choix);
+  else if (d.voir) { clearTimeout(minuterie); vue = d.voir === aQui() ? null : d.voir; afficher(); }
+  else if (d.case) { if (!b.classList.contains("pose") && !b.classList.contains("rate")) ouvrirSaisie(d.case); }
+  else if ("annuler" in d) annuler();
+  else if (d.valeur !== undefined) enregistrer(Number(d.valeur));
+  else if ("fermer" in d) feuille.close();
+  else if ("ajouter" in d) ouvrirAjout();
+  else if (d.qui) {
+    ajoutQui = d.qui;
+    for (const x of feuille.querySelectorAll("[data-qui]")) x.setAttribute("aria-pressed", x.dataset.qui === ajoutQui);
+  } else if (d.retirer !== undefined) {
+    const saisi = $("input", feuille).value;
+    const [e1] = parties.splice(Number(d.retirer), 1);
+    ecrire("yams.parties", parties);
+    if (e1.id) envoyer("yams_retirer_score", { p_id: e1.id });
+    afficher();
+    dessinerAjout(saisi, `Retiré : ${joueur(e1.joueur).nom}, ${e1.points} points.`);
+  }
+  else if ("code" in d) ouvrirCode();
+  else if ("notifs" in d) activerNotifications(b);
+  else if (d.scores) { ongletScores = d.scores; afficher(); entrer(); $(`[data-scores="${d.scores}"]`, app).focus({ preventScroll: true }); }
+  else if ("demo" in d) demo();
+  else if ("revanche" in d) nouvelle(partie.joueurs);
+  else if ("terminer" in d) {
+    partie = partie.reelle ?? null;
+    ecrire("yams.partie", partie);
+    afficher("accueil");
+  }
+});
+app.addEventListener("submit", (e) => { e.preventDefault(); ajouterLieu(e.target); });
+feuille.addEventListener("click", (e) => { if (e.target === feuille) feuille.close(); });
+
+sauver();
+if (partie && finie()) partie = null;
+afficher("accueil");
+entrer();
+requestAnimationFrame(animerTetes);
+synchroniser();
+
+/* ---------- ouverture ---------- */
+const ouverture = $("#ouverture");
+ouverture.innerHTML = logo();
+const passer = () => { ouverture.classList.add("partie-finie"); setTimeout(() => ouverture.remove(), 400); };
+const attente = setTimeout(passer, calme.matches ? 800 : 2200);
+ouverture.addEventListener("click", () => { clearTimeout(attente); passer(); });
