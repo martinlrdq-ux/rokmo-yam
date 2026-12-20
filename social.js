@@ -10,6 +10,7 @@ const lesJeux = () => lire("yams.jeux", []);
 const carteDe = (adresse) => /^https?:\/\//i.test(adresse)
   ? adresse : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`;
 const quand = (iso) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const quandCourt = (iso) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 const dansLOrdre = (scores) => rangs([...scores].sort((a, b) => b.points - a.points));
 
 function creerJeu(scores) {
@@ -253,6 +254,8 @@ function gesteSocial(b) {
   const d = b.dataset;
   if (d.poster) { preparerPost(d.poster); afficher("poster"); }
   else if (d.menu) ouvrirMenu(d.menu);
+  else if (d.detail) ouvrirDetail(d.detail);
+  else if ("fermerDetail" in d) fermerDetail();
   else if (d.modifier) { feuille.close(); preparerModification(d.modifier); afficher("poster"); }
   else if (d.recadrer) {
     if (ecran !== "poster") { feuille.close(); preparerModification(d.recadrer); afficher("poster"); }
@@ -278,30 +281,71 @@ function gesteSocial(b) {
 }
 
 /* ---------- le fil ---------- */
+const boutonsJeu = (j, lieu) => `${lieu ? `<a class="rond" href="${propre(carteDe(lieu.adresse))}" target="_blank" rel="noopener" aria-label="Voir ${propre(lieu.nom)} sur Google Maps">${I.epingle}</a>` : ""}
+  ${peutModifier(j) ? `<button class="points" data-menu="${propre(j.id)}" aria-label="Options de la partie du ${quand(j.date)}">${I.points}</button>` : ""}`;
+const vueDe = (j) => j.photo ? `<img class="vue" src="${propre(j.photo)}" alt="Photo de la partie">`
+  : j.aPhoto ? `<img class="vue" data-photo-de="${propre(j.id)}" alt="Photo de la partie">` : "";
 function fil() {
   const jeux = lesJeux().reverse();
   const lieux = lesLieux();
   const attente = jeux.find((j) => !j.poste);
+  // Carte courte, à la couleur du gagnant : toute la carte ouvre le détail, sauf les deux boutons.
   const carte = (j) => {
     const lieu = lieux.find((l) => l.id === j.lieu);
-    const c = dansLOrdre(j.scores);
-    return `<article class="carte post">
-      <header><span class="ou" aria-hidden="true">${propre(lieu?.emoji ?? "🎲")}</span>
-        <div><h2>${lieu ? propre(lieu.nom) : "Quelque part"}</h2><p>${quand(j.date)}</p></div>
-        ${lieu ? `<a class="rond" href="${propre(carteDe(lieu.adresse))}" target="_blank" rel="noopener" aria-label="Voir ${propre(lieu.nom)} sur Google Maps">${I.epingle}</a>` : ""}
-        ${peutModifier(j) ? `<button class="points" data-menu="${propre(j.id)}" aria-label="Options de la partie du ${quand(j.date)}">${I.points}</button>` : ""}</header>
-      ${j.photo ? `<img class="vue" src="${propre(j.photo)}" alt="Photo de la partie">` : j.aPhoto ? `<img class="vue" data-photo-de="${propre(j.id)}" alt="Photo de la partie">` : ""}
-      <ol>${c.map((e) => `<li class="${e.rang === 1 ? "premier" : ""}"><span class="rang">${e.rang}</span>${photo(e.joueur, "tete", e.rang === 1 ? "joie" : "sourire")}<span class="nom">${joueur(e.joueur).nom}</span><strong>${e.points}</strong></li>`).join("")}</ol>
+    const [g, ...c] = dansLOrdre(j.scores), montres = c.length > 4 ? c.slice(0, 3) : c;
+    return `<article class="carte post ${theme(g.joueur)}">
+      ${vueDe(j)}
+      <div class="gagnant">${photo(g.joueur, "", "joie")}<strong>${g.points}</strong><span>${joueur(g.joueur).nom}</span></div>
+      <div class="infos"><header>
+        <div><h2><button data-detail="${propre(j.id)}" aria-label="Détail de la partie du ${quand(j.date)}, ${lieu ? propre(lieu.nom) : "lieu inconnu"}">${lieu ? `${propre(lieu.emoji)} ${propre(lieu.nom)}` : "Quelque part"}</button></h2><p>${quandCourt(j.date)}</p></div>
+        ${boutonsJeu(j, lieu)}</header>
+      <ol>${montres.map((e) => `<li>${photo(e.joueur, "tete", "sourire")}<span class="nom">${joueur(e.joueur).nom}</span><strong>${e.points}</strong></li>`).join("")}${
+        c.length > montres.length ? `<li class="reste">+${c.length - montres.length}</li>` : ""}</ol></div>
     </article>`;
   };
   const postes = jeux.filter((j) => j.poste);
   return `<main class="ecran fil">
-    <header class="resultat"><div class="bandeau"><small>Les parties</small><h1>Le fil</h1></div></header>
+    <header class="resultat">${tetiere("Le fil", "Les parties", "journal", "azur")}</header>
     <section class="apres">
       ${attente ? `<button class="bouton" data-poster="${attente.id}">Poster la partie du ${quand(attente.date)}</button>` : ""}
       ${postes.length ? postes.map(carte).join("") : `<p class="vide">Aucune partie postée pour l'instant. À la fin d'une partie, touche « Poster la partie ».</p>`}
     </section>
     ${onglets("fil")}
+  </main>`;
+}
+
+/* ---------- le détail d'une partie ---------- */
+let detail = null; // { jeu, retour, y } : l'écran d'où l'on vient et où il en était
+function ouvrirDetail(id) {
+  detail = { jeu: id, retour: ecran, y: scrollY };
+  afficher("detail");
+}
+function fermerDetail() {
+  const { retour, y } = detail;
+  afficher(retour);
+  scrollTo(0, y);
+}
+function ecranDetail() {
+  const j = lesJeux().find((x) => x.id === detail.jeu), lieu = lesLieux().find((l) => l.id === j.lieu);
+  const c = dansLOrdre(j.scores), gagnants = c.filter((e) => e.rang === 1), bilanJeu = bilanDeFin(j.id);
+  return `<main class="ecran detail">
+    <header class="affiche ${theme(c[0].joueur)}">
+      <div class="outils"><button class="rond" data-fermer-detail aria-label="Retour">${I.retour}</button>${boutonsJeu(j, lieu)}</div>
+      <div class="titre"><h1>${gagnants.length > 1 ? `Égalité entre ${listeNoms(gagnants.map((g) => g.joueur))}` : `${joueur(c[0].joueur).nom} gagne !`}</h1>
+        <p>${lieu ? `${propre(lieu.emoji)} ${propre(lieu.nom)}, ` : ""}${quand(j.date)}</p></div>
+      <div class="plateau" data-reagir="${c[0].joueur}">${tete(c[0].joueur, "", "joie")}</div>
+    </header>
+    <section class="bande blanche">
+      <ol class="course">${c.map((e) => `<li class="${theme(e.joueur)}"><span class="piste" style="--k:${e.points / c[0].points}"><span class="nom">${joueur(e.joueur).nom}</span>${photo(e.joueur, "tete", e.rang === 1 ? "joie" : e.rang === c.length ? "triste" : "sourire")}</span><strong>${e.points}</strong></li>`).join("")}</ol>
+      ${j.poste ? "" : `<button class="bouton" data-poster="${propre(j.id)}">Poster la partie</button>`}
+    </section>
+    <section class="bande creme">
+      ${j.photo || j.aPhoto ? `<figure class="polaroid">${vueDe(j)}${objet("appareil")}</figure>` : ""}
+      <h2>Les chiffres</h2>${statsPartie(j)}
+    </section>
+    ${bilanJeu ? `<section class="bande ciel-ouvert">${bilanJeu}</section>` : ""}
+    <section class="bande nappe">${feuillePartie(j)}</section>
+    ${onglets(detail.retour === "fiche" ? "classement" : detail.retour)}
   </main>`;
 }
 
@@ -321,7 +365,7 @@ function ecranPires() {
   return `<main class="ecran palmares pires">
     <div class="gouttes" aria-hidden="true">${gouttes}</div>
     <header class="resultat">
-      <div class="bandeau"><small>La honte</small><h1>Les pires scores</h1></div>
+      ${tetiere("Les pires scores", "La honte", "tomate", "")}
       <div class="bascule" role="group" aria-label="Type de classement">
         <button data-pires="parties" aria-pressed="${ongletPires === "parties"}">Pires parties</button>
         <button data-pires="joueurs" aria-pressed="${ongletPires === "joueurs"}">Le pire de chacun</button>

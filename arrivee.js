@@ -1,4 +1,28 @@
 // À l'ouverture : proposer le raccourci sur l'écran d'accueil et les notifications ; prévenir d'une nouvelle version.
+/* ---------- qui es-tu ? ---------- */
+// Le joueur à qui appartient ce téléphone. Gardé ici seulement : ses statistiques viennent des parties de la famille.
+const leMoi = () => { const id = lire("yams.moi", null); return JOUEURS.some((j) => j.id === id) ? id : null; };
+let candidatMoi = null;
+function ecranQui() {
+  const deja = leMoi(), c = candidatMoi;
+  return `<main class="ecran choix">
+    <header class="barre">
+      ${deja ? `<button class="rond" data-aller="moi" aria-label="Retour au profil">${I.retour}</button>` : ""}
+      <h1>Qui es-tu ?</h1>
+    </header>
+    <p class="aide">Touche ta tête pour avoir ton profil et tes statistiques sur ce téléphone.</p>
+    <ul class="casting">${JOUEURS.map((j) => `<li><button class="candidat ${theme(j.id)}" data-cest-moi="${j.id}" aria-pressed="${j.id === c}">
+      <span class="cadre">${tete(j.id)}</span><span class="nom">${j.nom}</span></button></li>`).join("")}</ul>
+    <footer class="actions">${lancer(c ? `Je suis ${joueur(c).nom}` : "Choisis ta tête", `data-confirmer-moi ${c ? "" : "disabled"}`)}</footer>
+  </main>`;
+}
+function confirmerMoi() {
+  const premiere = !leMoi();
+  ecrire("yams.moi", candidatMoi);
+  afficher(premiere ? "accueil" : "moi");
+  if (premiere) proposer();
+}
+
 let invite = null; // Android : l'installation proposée par le navigateur
 const surIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const surAndroid = /android/i.test(navigator.userAgent);

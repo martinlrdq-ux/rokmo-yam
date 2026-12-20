@@ -13,6 +13,7 @@ const photo = (id, cls = "", humeur = "sourire") =>
 // Chargées d'avance : l'expression change sans clignoter.
 const prechargees = JOUEURS.filter((j) => j.avatar).flatMap((j) =>
   ["sourire", "joie", "triste"].map((h) => Object.assign(new Image(), { src: source(j.id, h) })));
+const tempsCharges = OBJETS_TEMPS.map((n) => Object.assign(new Image(), { src: `assets/objets/${n}.webp` }));
 
 /* ---------- mémoire du téléphone ---------- */
 const lire = (cle, defaut) => {
@@ -50,6 +51,9 @@ const records = () => {
 };
 
 /* ---------- dessins ---------- */
+// Autocollants peints années 50 (planches Gemini découpées par design/decouper.py).
+const objet = (nom, cls = "") => `<img class="objet ${cls}" src="assets/objets/${nom}.webp" alt="" draggable="false">`;
+const tetiere = (titre, petit, dessin, cls) => `<div class="bandeau ${cls}"><small>${petit}</small><h1>${titre}</h1>${objet(dessin)}</div>`;
 const icone = (d) =>
   `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -90,7 +94,7 @@ const logo = () => `<svg class="enseigne" viewBox="0 0 360 272" role="img" aria-
 </svg>`;
 
 const onglets = (actif) => `
-  <nav class="onglets" aria-label="Navigation">${[["accueil", "Jouer", I.jouer], ["fil", "Le fil", I.fil], ["classement", "Classement", I.coupe], ["pires", "Les pires", I.nuage]]
+  <nav class="onglets" aria-label="Navigation">${[["accueil", "Jouer", I.jouer], ["fil", "Le fil", I.fil], ["classement", "Classement", I.coupe], ["pires", "Les pires", I.nuage], ["moi", "Moi", leMoi() ? photo(leMoi()) : ""]]
     .map(([nom, texte, dessin]) => `<button data-aller="${nom}" ${actif === nom ? 'aria-current="page"' : ""}>${dessin}${texte}</button>`).join("")}
   </nav>`;
 
@@ -107,7 +111,7 @@ const charger = (nom) => {
 };
 const base = (id) => planches[`${id}-anim`];
 for (const j of JOUEURS.filter((j) => j.anim)) {
-  charger(`${j.id}-anim`).then(() => { if (ecran === "joueurs" || ecran === "accueil") afficher(); });
+  charger(`${j.id}-anim`).then(() => { if (["joueurs", "accueil", "qui"].includes(ecran)) afficher(); });
 }
 // Les grosses réactions d'un joueur ne sont chargées qu'à son premier toucher, pour alléger le démarrage.
 const chargerReactions = (id) => joueur(id).anim?.reactions.forEach((x) => { if (!planches[x.planche]) charger(x.planche); });
@@ -190,7 +194,7 @@ function compter(el, de, a, duree = 700) {
 function entrer() {
   const main = $("main", app);
   main.classList.add("entre");
-  main.querySelectorAll(".post, .heros, .record, .pupitre > *, .candidat, .case, .file button, .ligne, .apres > .bouton")
+  main.querySelectorAll(".post, .heros, .record, .pupitre > *, .candidat, .case, .file button, .ligne, .tuile, .course li, .apres > .bouton")
     .forEach((el, i) => el.style.setProperty("--i", Math.min(i, 16)));
   main.querySelectorAll(".marche strong").forEach((el) => compter(el, 0, Number(el.textContent), 1300));
 }
@@ -205,7 +209,7 @@ function accueil() {
     <section class="carte heros">
       <h2>Qui sera le <mark>roi des dés</mark> chez les Rokmooo&nbsp;?</h2>
       <p>Lancez les dés&nbsp;!</p>
-      <img src="assets/coupe.webp" alt="">
+      ${objet("coupe")}
     </section>
     <button class="carte record" data-aller="classement">${tete(roi.joueur, "tete", "joie")}
       <span><small>Record de la famille</small><strong>${joueur(roi.joueur).nom} · ${roi.points} points</strong></span>
@@ -307,7 +311,7 @@ function ecranPartie() {
   </main>`;
 }
 
-const listeNoms = (ids) => ids.map((i) => joueur(i).nom).join(" et ");
+const listeNoms = (ids) => ids.map((i) => joueur(i).nom).join(", ").replace(/, ([^,]*)$/, " et $1");
 const marches = (trois, humeur) => {
   const ordre = [trois[1], trois[0], trois[2]];
   return `<ol class="podium">${ordre.map((e, i) => e ? `
@@ -349,7 +353,7 @@ function classement() {
     ? JOUEURS.filter((j) => !liste.some((e) => e.joueur === j.id)).map((j) => ({ joueur: j.id })) : [];
   return `<main class="ecran palmares">
     <header class="resultat">
-      <div class="bandeau"><small>${stats ? "Stats et badges" : "Records"}</small><h1>${stats ? "Les joueurs" : "Classement"}</h1></div>
+      ${stats ? tetiere("Les joueurs", "Stats et badges", "medaille", "menthe") : tetiere("Classement", "Records", "coupe", "or")}
       <div class="bascule trois" role="group" aria-label="Type de classement">
         <button data-scores="parties" aria-pressed="${ongletScores === "parties"}">Parties</button>
         <button data-scores="joueurs" aria-pressed="${parJoueur}">Records</button>
@@ -407,7 +411,7 @@ async function mettreAJour(b) {
 /* ---------- navigation ---------- */
 let ecran = "accueil";
 let dernierActif = null;
-const ECRANS = { accueil, joueurs, partie: ecranPartie, fin, classement, fil, poster, pires: ecranPires, fiche: ficheJoueur };
+const ECRANS = { accueil, joueurs, partie: ecranPartie, fin, classement, fil, poster, pires: ecranPires, fiche: () => ficheJoueur(ficheDe), moi: () => ficheJoueur(leMoi(), true), qui: ecranQui, detail: ecranDetail };
 function afficher(nom = ecran) {
   const change = nom !== ecran;
   ecran = nom;
@@ -420,7 +424,7 @@ function afficher(nom = ecran) {
     if (change) dernierActif = actif;
     else if (actif !== dernierActif && !vue) { dernierActif = actif; $(".stage", app).classList.add("nouveau-tour"); }
   }
-  if (nom === "fil" || nom === "poster") chargerPhotos();
+  if (["fil", "poster", "detail"].includes(nom)) chargerPhotos();
   const file = $(".file", app);
   if (file) {
     const b = $('[aria-pressed="true"]', file);
@@ -673,6 +677,14 @@ document.addEventListener("click", (e) => {
   else if ("fermer" in d) feuille.close();
   else if ("ajouter" in d) ouvrirAjout();
   else if (d.fiche) { ficheDe = d.fiche; chargerReactions(ficheDe); afficher("fiche"); }
+  else if ("changerMoi" in d) { candidatMoi = leMoi(); afficher("qui"); }
+  else if (d.cestMoi) {
+    candidatMoi = d.cestMoi;
+    reagir(candidatMoi);
+    afficher();
+    $(`[data-cest-moi="${candidatMoi}"]`, app).focus({ preventScroll: true });
+  }
+  else if ("confirmerMoi" in d) confirmerMoi();
   else if (d.qui) {
     ajoutQui = d.qui;
     for (const x of feuille.querySelectorAll("[data-qui]")) x.setAttribute("aria-pressed", x.dataset.qui === ajoutQui);
@@ -708,7 +720,7 @@ feuille.addEventListener("click", (e) => { if (e.target === feuille) feuille.clo
 peindre();
 sauver();
 if (partie && finie()) partie = null;
-afficher("accueil");
+if (leMoi()) afficher("accueil"); else afficher("qui");
 entrer();
 requestAnimationFrame(animerTetes);
 synchroniser();
@@ -721,7 +733,7 @@ const passer = () => {
   if (passee) return;
   passee = true;
   ouverture.classList.add("partie-finie");
-  setTimeout(() => { ouverture.remove(); proposer(); }, 400);
+  setTimeout(() => { ouverture.remove(); if (leMoi()) proposer(); }, 400);
 };
 verifierVersion();
 const attente = setTimeout(passer, calme.matches ? 800 : 2200);

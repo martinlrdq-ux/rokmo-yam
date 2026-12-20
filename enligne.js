@@ -54,7 +54,7 @@ function synchroniser() {
       ecrire("yams.parties", parties);
       ecrire("yams.jeux", jeux);
       ecrire("yams.lieux", tout.lieux);
-      if (JSON.stringify([parties, jeux, tout.lieux]) !== avant && ["accueil", "fil", "classement", "pires", "fiche"].includes(ecran) && !feuille.open) afficher();
+      if (JSON.stringify([parties, jeux, tout.lieux]) !== avant && ["accueil", "fil", "classement", "pires", "fiche", "moi", "detail"].includes(ecran) && !feuille.open) afficher();
     } catch { /* hors ligne : on garde ce qu'on a */ }
   })().finally(() => { vidage = null; if (lire("yams.aEnvoyer", []).length && navigator.onLine) setTimeout(synchroniser, 15000); }));
 }

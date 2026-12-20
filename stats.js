@@ -32,46 +32,27 @@ function chanceDe(f, rep) {
   return { points, cases: ids.length, niveau: [-1, -.35, .35, 1].filter((s) => z >= s).length };
 }
 const TEMPS = ["Orage", "Pluie", "Nuageux", "Éclaircies", "Grand soleil"];
-const SOLEIL = '<g class="so"><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/><circle cx="12" cy="12" r="5"/></g>';
-const NUAGE = (y, cls = "") => `<path class="nu ${cls}" transform="translate(0 ${y})" d="M7 16a4.200 4.200 0 01-.3-8.400A5.600 5.600 0 0117.300 8 4 4 0 0117.500 16z"/>`;
-const DESSINS_TEMPS = [
-  `${NUAGE(-1.5, "noir")}<path class="ec" d="M13 12l-4 6h3l-1.500 5L16 16.500h-3.200L15 12z"/>`,
-  `${NUAGE(-1.5)}<path class="go" d="M8 17.500l-1 3.500M12.500 17.500l-1 3.500M17 17.500l-1 3.500"/>`,
-  NUAGE(1.5),
-  `<g transform="translate(5 -3) scale(.8)">${SOLEIL}</g>${NUAGE(5)}`,
-  SOLEIL,
-];
-const ciel = (niveau) => `<svg class="ciel" viewBox="0 0 24 24" role="img" aria-label="Chance : ${TEMPS[niveau].toLowerCase()}">${DESSINS_TEMPS[niveau]}</svg>`;
+const OBJETS_TEMPS = ["orage", "pluie", "nuage", "eclaircie", "soleil"];
+const ciel = (niveau) => `<img class="ciel" src="assets/objets/${OBJETS_TEMPS[niveau]}.webp" alt="Chance : ${TEMPS[niveau].toLowerCase()}" draggable="false">`;
 // En cours de partie, trois cases suffisent pour donner une tendance.
 const cielDe = (f, rep) => { const c = chanceDe(f, rep); return c.cases >= 3 ? ciel(c.niveau) : ""; };
 
 /* ---------- les badges ---------- */
 // titre : un seul détenteur (ou des ex æquo), on peut se le faire voler. Les autres sont des exploits, gagnés pour toujours.
 const BADGES = [
-  { id: "nouilles", titre: true, nom: "Cul bordé de nouilles", regle: "La meilleure chance sur 10 parties", c: "#ffcc18",
-    d: '<path d="M3 12h18a9 9 0 01-5 8H8a9 9 0 01-5-8zM6 12c0-5 4-5 4-1M10 11c0-6 5-6 5 0M14 4l5-2M15 7l6-3"/>' },
-  { id: "chatnoir", titre: true, nom: "Chat noir", regle: "La pire chance sur 10 parties", c: "#c9bcff",
-    d: '<path d="M4 4l4 3.500a10 10 0 018 0L20 4v9a8 7.500 0 01-16 0zM9 12.500h.01M15 12.500h.01M10.500 16l1.500 1 1.500-1"/>' },
-  { id: "yamseur", titre: true, nom: "Yamseur fou", regle: "Le plus de yams", c: "#ffb3e6",
-    d: '<path d="M12 2.500l2.800 6 6.500.8-4.800 4.500 1.300 6.500-5.800-3.300-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.8z"/>' },
-  { id: "carres", titre: true, nom: "Carrelinnngue", regle: "Le plus de carrés", c: "#8fd6ff",
-    d: '<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path class="plein" d="M8.500 8.500h.01M15.500 8.500h.01M8.500 15.500h.01M15.500 15.500h.01"/>' },
-  { id: "ouin", titre: true, nom: "Ouin Ouin", regle: "Le plus souvent un seul as", c: "#a9cbff",
-    d: '<path d="M12 3c4 5 6 8 6 11.500a6 6 0 01-12 0C6 11 8 8 12 3zM9.500 15a2.500 2.500 0 002.500 2.500"/>' },
-  { id: "metronome", titre: true, nom: "Métronome", regle: "Les scores les plus réguliers", c: "#b9ec9a",
-    d: '<path d="M8 3h8l4 18H4zM6 15h12M12 15l5-9"/>' },
-  { id: "ola", titre: true, nom: "La ola", regle: "Le plus de suites", c: "#c9bcff",
-    d: '<path d="M2 9c3-5 5-5 7 0s4 5 6 0 4-5 7 0M2 17c3-5 5-5 7 0s4 5 6 0 4-5 7 0"/>' },
-  { id: "club63", nom: "Le club des 63", regle: "Le bonus 3 parties de suite", c: "#b9ec9a",
-    d: '<text x="12" y="17" text-anchor="middle">63</text>' },
-  { id: "rature", nom: "Sans rature", regle: "Une partie sans case barrée", c: "#8fd6ff",
-    d: '<path d="M6 3h12v18H6zM9 12l2 2.500L15.500 9"/>' },
-  { id: "remontada", nom: "Remontada", regle: "Dernière place à mi-partie, victoire à la fin", c: "#ffc2a1",
-    d: '<path d="M3 18l6-6 4 3 8-9M15 6h6v6"/>' },
-  { id: "photo", nom: "Photo-finish", regle: "Gagner avec moins de 5 points d'écart", c: "#ffd66b",
-    d: '<path d="M5 22V3M5 4h14l-3 4.500 3 4.500H5"/>' },
+  { id: "nouilles", titre: true, nom: "Cul bordé de nouilles", regle: "La meilleure chance sur 10 parties", dessin: "fer" },
+  { id: "chatnoir", titre: true, nom: "Chat noir", regle: "La pire chance sur 10 parties", dessin: "chat" },
+  { id: "yamseur", titre: true, nom: "Yamseur fou", regle: "Le plus de yams", dessin: "couronne" },
+  { id: "carres", titre: true, nom: "Carrelinnngue", regle: "Le plus de carrés", dessin: "de-quatre" },
+  { id: "ouin", titre: true, nom: "Ouin Ouin", regle: "Le plus souvent un seul as", dessin: "goutte" },
+  { id: "metronome", titre: true, nom: "Métronome", regle: "Les scores les plus réguliers", dessin: "metronome" },
+  { id: "ola", titre: true, nom: "La ola", regle: "Le plus de suites", dessin: "vague" },
+  { id: "club63", nom: "Le club des 63", regle: "Le bonus 3 parties de suite", dessin: "cocarde" },
+  { id: "rature", nom: "Sans rature", regle: "Une partie sans case barrée", dessin: "feuille" },
+  { id: "remontada", nom: "Remontada", regle: "Dernière place à mi-partie, victoire à la fin", dessin: "fusee" },
+  { id: "photo", nom: "Photo-finish", regle: "Gagner avec moins de 5 points d'écart", dessin: "drapeau" },
 ];
-const badge = (b, n = 1, compte = "") => `<span class="badge ${n ? "" : "aprendre"}" style="--c:${b.c}">${icone(b.d)}${compte ? `<i>${compte}</i>` : ""}</span>`;
+const badge = (b, n = 1, compte = "") => `<span class="badge ${n ? "" : "aprendre"}">${objet(b.dessin)}${compte ? `<i>${compte}</i>` : ""}</span>`;
 
 // Les exploits d'une partie : { joueur: [badges] }. Le club des 63 dépend des parties d'avant, il est compté à part.
 function exploitsDe(jeu) {
@@ -162,7 +143,7 @@ function casesDe(p) {
 }
 const raconterCase = (c, n) => c.saisie === "fixe" ? `Réussie ${n - c.barree} fois sur ${n}` : `${nombre(c.m, 1)} points en moyenne`;
 
-// Chaque tuile : [titre, valeur, détail] ; valeur nulle = pas encore assez de parties.
+// Chaque bloc : [titre, dessin, valeur, détail] ; valeur nulle = pas encore assez de parties.
 function tuiles(p) {
   const n = p.feuilles.length, pts = p.jeux.map((x) => x.points);
   const attendre = (reste) => [null, `Encore ${fois(reste, "partie")} pour débloquer`];
@@ -183,12 +164,12 @@ function tuiles(p) {
   const lieu = lieux.length && lieux[0].m <= lieux[0].ma ? ["Aucun", "Joue mieux ailleurs que dans ses lieux habituels"]
     : lieux.length ? [propre(lieux[0].l.nom), `${nombre(lieux[0].m)} de moyenne, ${nombre(lieux[0].ma)} ailleurs`]
     : [null, "Se révèle après 3 parties dans un lieu et 3 ailleurs"];
-  return [["Chance", ...chance], ["Yams", ...yams], ["Case maudite", ...maudite], ["Bête noire", ...bete], ["Forme du moment", ...forme], ["Lieu fétiche", ...lieu]];
+  return { chance, blocs: [["Yams", "des", ...yams], ["Case maudite", "de-casse", ...maudite], ["Forme du moment", "thermometre", ...forme], ["Bête noire", "mouton", ...bete], ["Lieu fétiche", "epingle", ...lieu]] };
 }
 function details(p) {
   const n = p.feuilles.length, pts = p.jeux.map((x) => x.points), sur = (x) => `${x} sur ${n}`;
   const l = [["Parties jouées", pts.length], ["Victoires", p.victoires], ["Podiums à 4 ou plus", p.podiums], ["Deuxièmes places", p.deuxiemes], ["Dernières places", p.dernieres],
-    ["Moyenne", nombre(moyenne(pts))], ["Meilleure partie", Math.max(...pts)], ["Pire partie", Math.min(...pts)]];
+    ["Moyenne", nombre(moyenne(pts))], ["Record", recordDe(p.id)], ["Pire partie", Math.min(...pts)]];
   const charme = duels(p).filter((d) => d.gain > 0).sort((a, b) => b.gain - a.gain)[0];
   if (charme) l.push(["Porte-bonheur", `${joueur(charme.id).nom} (${signe(charme.gain)})`]);
   if (n) {
@@ -199,30 +180,109 @@ function details(p) {
   return l;
 }
 
+// Records d'avant l'appli et scores ajoutés à la main compris.
+const recordDe = (id) => toutesLesParties().find((e) => e.joueur === id)?.points;
+
+/* ---------- une partie ---------- */
+const avecFeuilles = (jeu) => jeu.scores.every((s) => s.feuille);
+// Combien de tours chacun a passés en tête (ex æquo compris).
+function toursEnTete(jeu) {
+  if (!jeu.scores.every((s) => s.ordre?.length === CASES.length)) return null;
+  const n = Object.fromEntries(jeu.scores.map((s) => [s.joueur, 0]));
+  for (let t = 1; t <= CASES.length; t++) {
+    const pts = jeu.scores.map((s) => total(Object.fromEntries(s.ordre.slice(0, t).map((c) => [c, s.feuille[c]]))));
+    const haut = Math.max(...pts);
+    jeu.scores.forEach((s, i) => { n[s.joueur] += pts[i] === haut; });
+  }
+  return n;
+}
+// Objets posés à même le fond : [titre, dessin, valeur, détail].
+const chiffres = (l) => `<dl class="chiffres">${l.map(([nom, dessin, v, d = ""]) => `<div>${objet(dessin)}<dt>${nom}</dt><dd><strong>${v}</strong><small>${d}</small></dd></div>`).join("")}</dl>`;
+function statsPartie(jeu) {
+  const s = jeu.scores, pts = s.map((e) => e.points).sort((a, b) => b - a);
+  const qui = (l) => l.length ? listeNoms(l.map((e) => e.joueur)) : "Personne";
+  const l = [["Moyenne de la table", "table", nombre(moyenne(pts)), `de ${pts.at(-1)} à ${pts[0]} points`]];
+  if (pts.length > 1) l.unshift(["Écart", "metre", pts[0] - pts[1], pts[0] === pts[1] ? "Égalité en tête" : "points entre les deux premiers"]);
+  if (avecFeuilles(jeu)) {
+    const tete = toursEnTete(jeu);
+    if (tete) {
+      const haut = Math.max(...Object.values(tete)), q = Object.keys(tete).filter((i) => tete[i] === haut);
+      l.push(["Le plus en tête", "couronne", listeNoms(q), `${haut} tours sur ${CASES.length}`]);
+    }
+    const yams = s.filter((e) => e.feuille.yams > 0), bonus = s.filter((e) => totalHaut(e.feuille) >= SEUIL_BONUS);
+    const barrees = s.map((e) => CASES.filter((c) => e.feuille[c.id] === 0).length), pire = Math.max(...barrees);
+    l.push(["Yams", "des", yams.length, qui(yams)], ["Bonus", "cadeau", bonus.length, qui(bonus)],
+      ["Cases barrées", "crayon", barrees.reduce((a, x) => a + x, 0), pire ? `Le plus : ${qui(s.filter((_, i) => barrees[i] === pire))} (${pire})` : "Aucune rature"]);
+  }
+  return chiffres(l);
+}
+// La feuille complète : une colonne par joueur, le meilleur de chaque case surligné.
+function feuillePartie(jeu) {
+  if (!avecFeuilles(jeu)) return `<p class="etiquette">La feuille de cette partie n'a pas été gardée : seuls les totaux sont connus.</p>`;
+  const c = dansLOrdre(jeu.scores);
+  const rang = (nom, valeurs, cls = "", texte = (v) => v) => {
+    const haut = Math.max(...valeurs);
+    return `<tr class="${cls}"><th scope="row">${nom}</th>${valeurs.map((v) => `<td class="${v === 0 ? "zero" : v === haut && valeurs.some((x) => x < haut) ? "top" : ""}">${texte(v)}</td>`).join("")}</tr>`;
+  };
+  const cases = (l) => l.map((x) => rang(x.nom, c.map((e) => e.feuille[x.id] ?? 0))).join("");
+  return `<h2 class="etiquette">La feuille</h2><div class="feuille" tabindex="0" role="region" aria-label="Feuille de la partie"><table>
+    <thead><tr><td></td>${c.map((e) => `<th scope="col">${photo(e.joueur, "tete", e.rang === 1 ? "joie" : "sourire")}${joueur(e.joueur).nom}</th>`).join("")}</tr></thead>
+    <tbody>${cases(CASES.slice(0, 6))}${rang("Bonus", c.map((e) => totalHaut(e.feuille) >= SEUIL_BONUS ? BONUS : 0), "sous")}${cases(CASES.slice(6))}${rang("Total", c.map((e) => e.points), "sous")}</tbody>
+  </table></div>`;
+}
+
 /* ---------- écrans ---------- */
 let ficheDe = null;
-function ficheJoueur() {
-  const b = bilan(), p = b[ficheDe], t = titres(b);
+const deplier = (titre, dessin, lignes, ouvert) => `<details class="plus" ${ouvert ? "open" : ""}><summary>${objet(dessin)}${titre}</summary><dl>${lignes.map(([nom, v]) => `<div><dt>${nom}</dt><dd>${v}</dd></div>`).join("")}</dl></details>`;
+function lignesCases(p) {
+  const n = p.feuilles.length, l = casesDe(p), rep = reperes();
+  return CASES.map((c) => { const x = l.find((y) => y.id === c.id); return [c.nom, `${raconterCase(x, n)}<small>${signe(x.m - rep[c.id])} par rapport à la famille</small>`]; });
+}
+const lignesDuels = (p) => duels(p).filter((d) => d.n).sort((a, b) => b.n - a.n).map((d) => {
+  const gagnes = p.jeux.filter((x) => x.jeu.scores.some((s) => s.joueur === d.id && s.points < x.points)).length;
+  return [joueur(d.id).nom, `Devant ${gagnes} fois sur ${d.n}`];
+});
+function partiesJouees(p) {
+  const lieux = lesLieux();
+  const ligne = ({ jeu, points, rang }) => `<li><button data-detail="${propre(jeu.id)}"><span class="rang">${rang === 1 ? `${objet("coupe")}<span class="cache">1er</span>` : `${rang}e`}</span>
+    <span class="nom">${propre(lieux.find((l) => l.id === jeu.lieu)?.nom ?? "Quelque part")}<small>${quand(jeu.date)}</small></span><strong>${points}</strong></button></li>`;
+  const l = [...p.jeux].reverse().map(ligne);
+  return `<ul class="journal">${l.slice(0, 5).join("")}</ul>${l.length > 5 ? `<details class="plus anciennes"><summary>${fois(l.length - 5, "partie")} plus ancienne${l.length > 6 ? "s" : ""}</summary><ul class="journal">${l.slice(5).join("")}</ul></details>` : ""}`;
+}
+// perso : le profil de la personne à qui appartient le téléphone.
+function ficheJoueur(ficheDe, perso = false) {
+  const b = bilan(), p = b[ficheDe], t = titres(b), record = recordDe(ficheDe);
   const acquis = (x) => x.titre ? (t[x.id].joueurs.includes(ficheDe) ? 1 : 0) : p.exploits[x.id] ?? 0;
   const ranges = [...BADGES].sort((x, y) => (acquis(y) > 0) - (acquis(x) > 0));
-  const derniers = p.chances.slice(-8);
+  const derniers = p.chances.slice(-7), { chance, blocs } = tuiles(p), gagnes = ranges.filter(acquis).length;
+  const niveau = derniers.length ? Math.round(moyenne(derniers.map((c) => c.niveau))) : 2;
+  const pts = p.jeux.map((x) => x.points);
+  const cles = [...(pts.length ? [["Moyenne", nombre(moyenne(pts))], [p.victoires > 1 ? "Victoires" : "Victoire", p.victoires]] : []), ...(record ? [["Record", record]] : [])];
   return `<main class="ecran fiche">
-    <header class="carte stage ${theme(ficheDe)}">
-      <button class="rond" data-aller="classement" aria-label="Retour au classement">${I.retour}</button>
-      <div class="tour"><p>${p.jeux.length ? fois(p.jeux.length, "partie") : "Pas encore de partie"}</p><h1>${joueur(ficheDe).nom}</h1>
-        ${p.jeux.length ? `<p class="total"><strong>${nombre(moyenne(p.jeux.map((x) => x.points)))}</strong> en moy.</p>` : ""}</div>
+    <header class="affiche ${theme(ficheDe)}">
+      <div class="outils">${perso ? "" : `<button class="rond" data-aller="classement" aria-label="Retour au classement">${I.retour}</button>`}</div>
+      <div class="titre"><h1>${joueur(ficheDe).nom}</h1><p>${pts.length ? `${fois(pts.length, "partie")} au compteur` : "Pas encore de partie"}</p></div>
       ${plateau(ficheDe)}
+      ${cles.length ? `<dl class="cles">${cles.map(([n, v]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
     </header>
-    <section class="apres">
-      ${derniers.length ? `<div class="carte meteo"><h2>Météo de la chance</h2><ol>${derniers.map((c) => `<li>${ciel(c.niveau)}<span>${signe(c.points)}</span></li>`).join("")}</ol>
-        <p>De la plus ancienne à la plus récente.</p></div>` : ""}
-      <dl class="tuiles">${tuiles(p).map(([nom, v, d]) => `<div class="carte ${v === null ? "fermee" : ""}"><dt>${nom}</dt>
-        <dd>${v === null ? "" : `<strong>${v}</strong>`}<small>${d}</small></dd></div>`).join("")}</dl>
-      <h2>Badges</h2>
-      <ul class="vitrine">${ranges.map((x) => { const n = acquis(x); return `<li class="${n ? "" : "aprendre"}">${badge(x, n, n > 1 ? `×${n}` : "")}<strong>${x.nom}</strong><small>${x.regle}</small></li>`; }).join("")}</ul>
-      ${p.jeux.length ? `<details class="carte plus"><summary>Voir plus de chiffres</summary><dl>${details(p).map(([nom, v]) => `<div><dt>${nom}</dt><dd>${v}</dd></div>`).join("")}</dl></details>` : ""}
+    <section class="bande ciel-ouvert">
+      ${perso && !leCode() ? `<button class="bouton" data-code>Rejoindre la famille pour voir toutes tes parties</button>` : ""}
+      <div class="grand-ciel">${ciel(niveau)}<div><h2>Météo de la chance</h2><p>${chance[0] === null ? chance[1] : `<strong>${chance[0]}</strong> ${chance[1]}`}</p></div></div>
+      ${derniers.length ? `<ol class="previsions" aria-label="Les dernières parties, de la plus ancienne à la plus récente">${derniers.map((c) => `<li>${ciel(c.niveau)}<span>${signe(c.points)}</span></li>`).join("")}</ol>` : ""}
     </section>
-    ${onglets("classement")}
+    <section class="bande blanche"><dl class="blocs">${blocs.map(([nom, dessin, v, d], i) => {
+      const rival = dessin === "mouton" && JOUEURS.find((j) => j.nom === v);
+      return `<div class="tuile b${i} ${v === null ? "fermee" : ""}">${objet(dessin)}<dt>${nom}</dt><dd>${v === null ? "" : `<strong>${v}</strong>`}<small>${d}</small></dd>${rival ? photo(rival.id, "rival", "joie") : ""}</div>`;
+    }).join("")}</dl></section>
+    <section class="bande album"><h2>Badges</h2><p>${gagnes ? `${gagnes} sur ${BADGES.length} dans l'album` : "L'album est vide, tout reste à gagner"}</p>
+      <ul class="vitrine">${ranges.map((x) => { const n = acquis(x); return `<li class="${n ? "" : "aprendre"}">${badge(x, n, n > 1 ? `×${n}` : "")}<strong>${x.nom}</strong><small>${x.regle}</small></li>`; }).join("")}</ul></section>
+    ${pts.length ? `<section class="bande nappe"><h2 class="etiquette">${perso ? "Toutes mes statistiques" : "Toutes ses statistiques"}</h2><div class="carnet">
+        ${deplier("En chiffres", "crayon", details(p), perso)}
+        ${p.feuilles.length ? deplier("Case par case", "de-quatre", lignesCases(p)) : ""}
+        ${deplier("Contre chacun", "gants", lignesDuels(p))}</div></section>
+      <section class="bande creme"><h2>${perso ? "Mes parties" : "Ses parties"}</h2>${partiesJouees(p)}</section>` : ""}
+    ${perso ? `<section class="bande blanche"><button class="lien" data-changer-moi>Ce n'est pas toi ? Changer de joueur</button></section>` : ""}
+    ${onglets(perso ? "moi" : "classement")}
   </main>`;
 }
 
@@ -235,8 +295,7 @@ function ecranStats() {
     <section class="apres"><h2>Les titres en jeu</h2><p class="note">Après ${ASSEZ} parties avec la feuille complète. Un titre peut toujours se faire voler.</p>
       <ul class="enjeu">${BADGES.filter((x) => x.titre).map((x) => { const { joueurs: q, detail } = t[x.id]; return `<li class="ligne">${badge(x, q.length)}
         <span class="nom">${x.nom}<small>${q.length ? `${listeNoms(q)}, ${detail}` : x.regle}</small></span>${q.slice(0, 2).map((i) => photo(i, "tete", "joie")).join("")}</li>`; }).join("")}</ul>
-      ${feuilles ? `<h2>Le grand compteur</h2><dl class="tuiles trois">${[["Yams", "yams"], ["Carrés", "carres"], ["Cases barrées", "barrees"]]
-        .map(([nom, cle]) => `<div class="carte"><dt>${nom}</dt><dd><strong>${somme(cle)}</strong></dd></div>`).join("")}</dl>` : ""}
+      ${feuilles ? `<h2>Le grand compteur</h2>${chiffres([["Yams", "des", somme("yams")], ["Carrés", "de-quatre", somme("carres")], ["Cases barrées", "crayon", somme("barrees")]])}` : ""}
     </section>`;
 }
 
@@ -244,9 +303,10 @@ function ecranStats() {
 function bilanDeFin(idJeu) {
   const jeux = lesJeux(), jeu = jeux.find((j) => j.id === idJeu);
   if (!jeu?.scores.every((s) => s.feuille)) return "";
-  const autres = jeux.filter((j) => j !== jeu), rep = reperes(autres);
+  // Les badges se jugent à la date de la partie ; la chance, avec les mêmes repères que dans les fiches.
+  const tous = parDate(jeux), autres = tous.slice(0, tous.indexOf(jeu)), rep = reperes(jeux);
   const chances = jeu.scores.map((s) => ({ id: s.joueur, ...chanceDe(s.feuille, rep) })).sort((a, b) => b.points - a.points);
-  const avant = bilan(autres), apres = bilan(jeux), tAvant = titres(avant), tApres = titres(apres);
+  const avant = bilan(autres), apres = bilan([...autres, jeu]), tAvant = titres(avant), tApres = titres(apres);
   const gains = BADGES.flatMap((x) => {
     if (!x.titre) return jeu.scores.filter((s) => (apres[s.joueur]?.exploits[x.id] ?? 0) > (avant[s.joueur]?.exploits[x.id] ?? 0)).map((s) => [x, s.joueur, x.regle]);
     const anciens = tAvant[x.id].joueurs, perdants = anciens.filter((i) => !tApres[x.id].joueurs.includes(i));
