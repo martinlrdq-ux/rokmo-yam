@@ -169,6 +169,15 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 #saisie[open] { animation: monte .28s var(--vite); }
 @keyframes monte { from { transform: translateY(40%); opacity: 0; } }
 .tiroir { background: #fff; border-radius: 32px 32px 0 0; padding: 14px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+/* Mode d'emploi de l'installation */
+.etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: etape; }
+.etapes li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; counter-increment: etape; }
+.etapes li::before { content: counter(etape); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--jaune); font-weight: 900; }
+.etapes li > div { display: grid; gap: 6px; justify-items: start; padding-top: 4px; }
+.etapes small { color: var(--gris); font-size: .875rem; line-height: 1.35; }
+.repere { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border-radius: 12px; background: var(--fond); border: 1.5px solid var(--rayon); font-weight: 600; }
+.repere .icone { width: 24px; height: 24px; }
+.repere img { width: 28px; height: 28px; border-radius: 7px; }
 .tiroir header { display: flex; align-items: center; justify-content: space-between; }
 .touches { display: grid; gap: 8px; }
 .touches.des { grid-template-columns: repeat(5, 1fr); }

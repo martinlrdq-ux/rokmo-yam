@@ -389,6 +389,7 @@ function ouvrirReglages() {
       : actives ? `<p>Activées : tu seras prévenu des scores du top 10.</p>`
       : `<button class="bouton secondaire" data-notifs>Me prévenir des top 10</button>`}
     <h3>Application</h3>
+    ${aInstaller() ? `<button class="bouton secondaire" data-guide>Installer sur l'écran d'accueil</button>` : ""}
     <button class="bouton" data-maj>Mettre à jour l'appli</button>
     <p class="message" role="status"></p>
   </div>`;
@@ -711,6 +712,7 @@ document.addEventListener("click", (e) => {
   }
   else if ("notifs" in d) activerNotifications(b);
   else if ("installer" in d) installer();
+  else if ("guide" in d) proposer(true);
   else if (d.scores) { ongletScores = d.scores; afficher(); entrer(); $(`[data-scores="${d.scores}"]`, app).focus({ preventScroll: true }); }
   else if ("revanche" in d) nouvelle(partie.joueurs);
   else if ("terminer" in d) {
@@ -738,7 +740,7 @@ const passer = () => {
   if (passee) return;
   passee = true;
   ouverture.classList.add("partie-finie");
-  setTimeout(() => { ouverture.remove(); if (leMoi()) proposer(); }, 400);
+  setTimeout(() => { ouverture.remove(); proposer(); }, 400);
 };
 verifierVersion();
 const attente = setTimeout(passer, calme.matches ? 800 : 2200);
