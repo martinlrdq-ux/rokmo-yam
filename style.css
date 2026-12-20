@@ -232,7 +232,7 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 .fin .m2 { animation-delay: .45s; } .fin .m1 { animation-delay: .9s; }
 @keyframes marche { from { transform: translateY(60px); opacity: 0; } }
 
-@media (max-height: 860px) { .logo h1 { width: 172px; } .heros { margin-top: 26px; min-height: 160px; padding-block: 22px; } .record { margin-top: 12px; } .pupitre { padding-top: 12px; gap: 8px; } .pupitre .bouton { min-height: 56px; } }
+@media (max-height: 860px) { .heros { margin-top: 26px; min-height: 160px; padding-block: 22px; } .record { margin-top: 12px; } .pupitre { padding-top: 12px; gap: 8px; } .pupitre .bouton { min-height: 56px; } }
 @media (max-height: 700px) { .stage { height: 128px; } .plateau .photo { width: 120px; height: 120px; } .fin .m1 .bloc { height: 110px; } .fin .m2 .bloc { height: 74px; } .fin .m3 .bloc { height: 50px; } }
 @media (max-width: 360px) { .case { padding: 0 8px; gap: 6px; font-size: .875rem; } .stage h1 { font-size: 1.75rem; } .plateau .photo { width: 112px; height: 112px; } .heros img { width: 130px; } }
 /* Vie de l'application */
@@ -340,6 +340,13 @@ html.nuit { background: #14060a; color: #fff; }
 }
 @keyframes fondu { from { opacity: 0; } }
 
-/* Sans la tablée : le bloc du milieu se centre entre le logo et les boutons. */
-.accueil .heros { margin-top: auto; }
-.accueil .logo { padding-bottom: 30px; }
+/* Accueil : les rayons tournent autour d'un point à 180 px du haut, le logo se pose dessus.
+   La carte du milieu prend la place libre, pour qu'il n'y ait pas de trou avant « Nouvelle partie ». */
+.accueil .logo { padding-top: max(94px, calc(env(safe-area-inset-top) + 24px)); }
+.accueil .logo h1 { width: 228px; }
+.accueil .heros { flex: 1 1 0; min-height: 156px; max-height: 270px; margin-top: 38px; display: flex; flex-direction: column; justify-content: center; }
+.accueil .record { margin-top: 16px; }
+.accueil .pupitre { padding-top: 16px; }
+.resultat { padding-top: calc(26px + env(safe-area-inset-top)); }
+/* Petits écrans : tout remonte, le point des rayons aussi. */
+@media (max-height: 700px) { .accueil::before { top: -340px; } .accueil .logo { padding-top: max(40px, env(safe-area-inset-top)); } .accueil .logo h1 { width: 160px; } .accueil .heros { margin-top: 30px; min-height: 140px; } }
