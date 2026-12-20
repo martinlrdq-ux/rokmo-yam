@@ -199,8 +199,8 @@ function accueil() {
     <button class="rond roue" data-reglages aria-label="Réglages">${I.reglages}</button>
     <header class="logo"><h1>${logo()}</h1></header>
     <section class="carte heros">
-      <h2>Qui sera le<br><mark>roi des dés ?</mark></h2>
-      <p>Lancez les vrais dés, l'appli compte.</p>
+      <h2>Qui sera le <mark>roi des dés</mark> chez les Rokmooo&nbsp;?</h2>
+      <p>Lancez les dés&nbsp;!</p>
       <img src="assets/coupe.webp" alt="">
     </section>
     <button class="carte record" data-aller="classement">${tete(roi.joueur, "tete", "joie")}

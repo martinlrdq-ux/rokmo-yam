@@ -350,3 +350,4 @@ html.nuit { background: #14060a; color: #fff; }
 .resultat { padding-top: calc(26px + env(safe-area-inset-top)); }
 /* Petits écrans : tout remonte, le point des rayons aussi. */
 @media (max-height: 700px) { .accueil::before { top: -340px; } .accueil .logo { padding-top: max(40px, env(safe-area-inset-top)); } .accueil .logo h1 { width: 160px; } .accueil .heros { margin-top: 30px; min-height: 140px; } }
+.accueil .heros h2 { font-size: 1.5rem; max-width: 64%; }
