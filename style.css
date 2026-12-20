@@ -42,6 +42,9 @@ mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--ciel), -1p
   -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 85%); mask: radial-gradient(closest-side, #000 20%, transparent 85%);
   animation: tourne 90s linear infinite; }
 
+/* Appli installée sur iPhone : 100dvh s'arrête avant le bas de l'écran et laisse un vide sous les onglets. */
+@media (display-mode: standalone) { .ecran:not(.partie) { min-height: 100vh; } }
+
 /* Boutons */
 .bouton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 62px; padding: 6px 20px; border-radius: 32px; background: var(--encre); color: #fff; font-weight: 700; font-size: 1.125rem; transition: transform .15s var(--vite), opacity .15s; }
 .bouton.lancer { padding: 6px; }
@@ -85,14 +88,9 @@ mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--ciel), -1p
 .record small { display: block; color: var(--gris); }
 .record strong { font-size: 1.125rem; }
 .record .fleche { margin-left: auto; }
-.tablee { margin: 18px 22px 0; }
-.tablee h3 { font-size: 1.25rem; margin-bottom: 6px; }
-.tablee ul { display: flex; justify-content: space-between; text-align: center; font-weight: 600; font-size: .875rem; }
-.tablee .tete { width: 72px; height: 72px; display: block; }
-.tablee li:nth-child(odd) .tete { rotate: -5deg; } .tablee li:nth-child(even) .tete { rotate: 5deg; }
 .pupitre { margin-top: auto; padding: 18px 22px 10px; display: grid; gap: 10px; }
 
-.onglets { display: flex; justify-content: space-around; gap: 4px; position: sticky; bottom: 0; z-index: 2; background: #fff; border-radius: 30px 30px 0 0; box-shadow: 0 -6px 20px rgb(11 16 32 / .08); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+.onglets { display: flex; justify-content: space-around; gap: 4px; position: sticky; bottom: 0; z-index: 2; background: #fff; border-radius: 30px 30px 0 0; box-shadow: 0 -6px 20px rgb(11 16 32 / .08); padding: 8px 0 max(8px, calc(env(safe-area-inset-bottom) - 14px)); }
 .onglets button { flex: 1; max-width: 100px; margin-inline: 2px; min-height: 60px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .8125rem; font-weight: 700; border-bottom: 3px solid transparent; }
 .onglets [aria-current] { background: var(--jaune); border-bottom-color: var(--encre); }
 
@@ -224,11 +222,11 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 .fin .m2 { animation-delay: .45s; } .fin .m1 { animation-delay: .9s; }
 @keyframes marche { from { transform: translateY(60px); opacity: 0; } }
 
-@media (max-height: 860px) { .logo h1 { width: 172px; } .heros { margin-top: 26px; min-height: 160px; padding-block: 22px; } .record { margin-top: 12px; } .tablee { margin-top: 12px; } .tablee .tete { width: 60px; height: 60px; } .pupitre { padding-top: 12px; gap: 8px; } .pupitre .bouton { min-height: 56px; } }
-@media (max-height: 700px) { .tablee { display: none; } .stage { height: 128px; } .plateau .photo { width: 120px; height: 120px; } .fin .m1 .bloc { height: 110px; } .fin .m2 .bloc { height: 74px; } .fin .m3 .bloc { height: 50px; } }
-@media (max-width: 360px) { .case { padding: 0 8px; gap: 6px; font-size: .875rem; } .stage h1 { font-size: 1.75rem; } .plateau .photo { width: 112px; height: 112px; } .heros img { width: 130px; } .tablee .tete { width: 62px; height: 62px; } }
+@media (max-height: 860px) { .logo h1 { width: 172px; } .heros { margin-top: 26px; min-height: 160px; padding-block: 22px; } .record { margin-top: 12px; } .pupitre { padding-top: 12px; gap: 8px; } .pupitre .bouton { min-height: 56px; } }
+@media (max-height: 700px) { .stage { height: 128px; } .plateau .photo { width: 120px; height: 120px; } .fin .m1 .bloc { height: 110px; } .fin .m2 .bloc { height: 74px; } .fin .m3 .bloc { height: 50px; } }
+@media (max-width: 360px) { .case { padding: 0 8px; gap: 6px; font-size: .875rem; } .stage h1 { font-size: 1.75rem; } .plateau .photo { width: 112px; height: 112px; } .heros img { width: 130px; } }
 /* Vie de l'application */
-.entre :is(.post, .heros, .record, .tablee li, .pupitre > *, .candidat, .ligne, .apres > .bouton) { animation: arrive .5s calc(var(--i, 0) * 45ms) var(--vite) backwards; }
+.entre :is(.post, .heros, .record, .pupitre > *, .candidat, .ligne, .apres > .bouton) { animation: arrive .5s calc(var(--i, 0) * 45ms) var(--vite) backwards; }
 .entre :is(.case, .file button) { animation: arrive .4s calc(var(--i, 0) * 22ms) var(--vite) backwards; }
 .entre .stage, .entre .barre, .entre .bandeau { animation: descend .45s var(--vite) backwards; }
 .entre.palmares .marche { animation: marche .7s .2s var(--vite) backwards; }
@@ -246,7 +244,6 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 @keyframes pousse { 50% { translate: 5px 0; opacity: 1; } }
 .lancer:not(:disabled) .pastille .icone { animation: roule-de 4s ease-in-out infinite; }
 @keyframes roule-de { 0%, 70% { rotate: 0deg; } 100% { rotate: 360deg; } }
-.tablee li, .plateau { cursor: pointer; }
 .case { position: relative; }
 .case.bonus { background: linear-gradient(90deg, var(--jaune) var(--plein), var(--paille) var(--plein)); }
 .case.bonus.gagne { background: #b9ec9a; }
@@ -332,3 +329,7 @@ html.nuit { background: #14060a; color: #fff; }
   #moment[open], #saisie[open] { animation: fondu .2s !important; }
 }
 @keyframes fondu { from { opacity: 0; } }
+
+/* Sans la tablée : le bloc du milieu se centre entre le logo et les boutons. */
+.accueil .heros { margin-top: auto; }
+.accueil .logo { padding-bottom: 30px; }

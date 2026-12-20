@@ -185,7 +185,7 @@ function compter(el, de, a, duree = 700) {
 function entrer() {
   const main = $("main", app);
   main.classList.add("entre");
-  main.querySelectorAll(".post, .heros, .record, .tablee li, .pupitre > *, .candidat, .case, .file button, .ligne, .apres > .bouton")
+  main.querySelectorAll(".post, .heros, .record, .pupitre > *, .candidat, .case, .file button, .ligne, .apres > .bouton")
     .forEach((el, i) => el.style.setProperty("--i", Math.min(i, 16)));
   main.querySelectorAll(".marche strong").forEach((el) => compter(el, 0, Number(el.textContent), 1300));
 }
@@ -194,7 +194,6 @@ function entrer() {
 function accueil() {
   const roi = toutesLesParties()[0];
   const enCours = partie && !partie.demo && !finie();
-  const tablee = ["mum", "daddy", "kiki", "martal"];
   return `<main class="ecran accueil">
     <header class="logo"><h1>${logo()}</h1></header>
     <section class="carte heros">
@@ -205,13 +204,11 @@ function accueil() {
     <button class="carte record" data-aller="classement">${tete(roi.joueur, "tete", "joie")}
       <span><small>Record de la famille</small><strong>${joueur(roi.joueur).nom} · ${roi.points} points</strong></span>
       <span class="rond fleche" aria-hidden="true">↗</span></button>
-    <section class="tablee"><h3>La tablée</h3><ul>${tablee.map((i) => `<li data-reagir="${i}">${tete(i, "tete")}${joueur(i).nom}</li>`).join("")}</ul></section>
     <section class="pupitre">
       ${enCours ? `${lancer("Reprendre la partie", 'data-aller="partie"')}
         <button class="bouton secondaire" data-aller="joueurs">Nouvelle partie</button>`
         : lancer("Nouvelle partie", 'data-aller="joueurs"')}
       ${boutonFamille()}
-      <button class="lien" data-demo>Maquette : voir une fin de partie</button>
     </section>
     ${onglets("accueil")}
   </main>`;
@@ -564,22 +561,6 @@ feuille.addEventListener("submit", (e) => {
   dessinerAjout("", `C'est ajouté : ${nom}, ${points} points.`);
 });
 
-/* ---------- partie fictive pour la maquette ---------- */
-function demo() {
-  const ids = ["loul", "john", "mum", "tony", "dede"];
-  const tirage = (c) => {
-    if (c.saisie === "des") return c.face * (2 + Math.floor(Math.random() * 3));
-    if (c.saisie === "somme") return 16 + Math.floor(Math.random() * 11);
-    return Math.random() < (c.id === "yams" ? 0.35 : 0.75) ? c.points : 0;
-  };
-  const reelle = partie && !partie.demo && !finie() ? partie : null;
-  partie = {
-    demo: true, reelle, joueurs: ids, tour: ids.length * CASES.length, historique: [],
-    scores: Object.fromEntries(ids.map((i) => [i, Object.fromEntries(CASES.map((c) => [c.id, tirage(c)]))])),
-  };
-  afficher("fin");
-}
-
 /* ---------- gestes ---------- */
 document.addEventListener("click", (e) => {
   const touchee = e.target.closest("[data-reagir]");
@@ -630,7 +611,6 @@ document.addEventListener("click", (e) => {
   else if ("code" in d) ouvrirCode();
   else if ("notifs" in d) activerNotifications(b);
   else if (d.scores) { ongletScores = d.scores; afficher(); entrer(); $(`[data-scores="${d.scores}"]`, app).focus({ preventScroll: true }); }
-  else if ("demo" in d) demo();
   else if ("revanche" in d) nouvelle(partie.joueurs);
   else if ("terminer" in d) {
     partie = partie.reelle ?? null;

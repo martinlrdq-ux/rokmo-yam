@@ -15,14 +15,10 @@ function animStandard(id) {
 }
 
 const JOUEURS = [
-  { id: "tony", nom: "Tony", avatar: true, anim: animStandard("tony") },
-  { id: "laeti", nom: "Laeti", avatar: true, anim: animStandard("laeti") },
-  { id: "john", nom: "John", avatar: true, anim: animStandard("john") },
-  { id: "daddy", nom: "Daddy", avatar: true, anim: animStandard("daddy") },
-  { id: "kiki", nom: "Kiki", avatar: true, anim: animStandard("kiki") },
-  { id: "gratin", nom: "Gratin", avatar: true, anim: animStandard("gratin") },
-  { id: "leo", nom: "Léo", avatar: true, anim: animStandard("leo") },
   { id: "mum", nom: "Mum", avatar: true, anim: animStandard("mum") },
+  { id: "daddy", nom: "Daddy", avatar: true, anim: animStandard("daddy") },
+  { id: "laeti", nom: "Laeti", avatar: true, anim: animStandard("laeti") },
+  { id: "leo", nom: "Léo", avatar: true, anim: animStandard("leo") },
   { id: "dede", nom: "Dédé", avatar: true, anim: {
     repos: [0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,5,6,7,8,8,9,9,9,9,10,10,10,10,3,3,3,3,2,2,2,2,1,1,1,1],
     reactions: [
@@ -33,7 +29,11 @@ const JOUEURS = [
       { planche: "dede-fofolle", images: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27] },
     ],
   } },
+  { id: "tony", nom: "Tony", avatar: true, anim: animStandard("tony") },
+  { id: "kiki", nom: "Kiki", avatar: true, anim: animStandard("kiki") },
+  { id: "gratin", nom: "Gratin", avatar: true, anim: animStandard("gratin") },
   { id: "loul", nom: "Loul", avatar: true, anim: animStandard("loul") },
+  { id: "john", nom: "John", avatar: true, anim: animStandard("john") },
   { id: "martal", nom: "Martal", avatar: true, anim: animStandard("martal") },
 ];
 
