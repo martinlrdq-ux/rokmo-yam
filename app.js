@@ -539,11 +539,11 @@ function enregistrer(valeur) {
   const bonus = !bonusAvant && totalHaut(f) >= SEUIL_BONUS;
   if (idCase === "yams" && valeur) partie.joueurs.forEach(chargerReactions);
   if (idCase === "yams" && valeur) minuterie = setTimeout(() => moment(id, "yams", "Yams !", "50 points", () => chenille(id, suivant)), 450);
-  else if (couronne) minuterie = setTimeout(() => moment(id, "couronne", "Sa Majesté a daigné", `cinq ${c.face}, ${valeur} points`,
-    bonus ? () => moment(id, "bonus", "Bonus !", "35 points de plus", suivant) : suivant), 450);
-  else if (bonus) minuterie = setTimeout(() => moment(id, "bonus", "Bonus !", "35 points de plus", suivant), 450);
-  else if (idCase === "brelan" && valeur && !faible) minuterie = setTimeout(() => moment(id, "brelan", "Brelaaaax", `brelan à ${valeur}`, suivant), 450);
-  else if (idCase === "carre" && valeur) minuterie = setTimeout(() => moment(id, "carre", "Carrelinnngue", "carré, 40 points", suivant), 450);
+  else if (couronne) minuterie = setTimeout(() => moment(id, "couronne", "Sa Majesté a daigné", `${valeur} points`,
+    bonus ? () => moment(id, "bonus", "Bonus !", "+35 points", suivant) : suivant), 450);
+  else if (bonus) minuterie = setTimeout(() => moment(id, "bonus", "Bonus !", "+35 points", suivant), 450);
+  else if (idCase === "brelan" && valeur && !faible) minuterie = setTimeout(() => moment(id, "brelan", "Brelaaaax", `${valeur} points`, suivant), 450);
+  else if (idCase === "carre" && valeur) minuterie = setTimeout(() => carrelage(id, suivant), 450);
   else if (idCase === "petite" && valeur) minuterie = setTimeout(() => moment(id, "petite", "Petiiite suite", "30 points", suivant), 450);
   else if (idCase === "grande" && valeur) minuterie = setTimeout(() => moment(id, "grande", "Grande suiiite", "40 points", suivant), 450);
   else if (decu) minuterie = setTimeout(() => deception(id, c, valeur, suivant), 450);
@@ -592,9 +592,9 @@ function ouvrirScene(html, duree, ensuite) {
 // Le mot arrive lettre par lettre ; chaque lettre a ensuite sa propre danse (style.css).
 const lettres = (mot) => `<h2 class="cri" aria-label="${mot}">${[...mot].map((l, i) =>
   `<span aria-hidden="true" style="--i:${i}">${l === " " ? "&nbsp;" : l}</span>`).join("")}</h2>`;
-const DUREES = { yams: 3200, bonus: 3400, brelan: 3000, carre: 3000, petite: 3200, grande: 3600, couronne: 3900 };
+const DUREES = { yams: 3200, bonus: 3400, brelan: 3000, petite: 3200, grande: 3600, couronne: 3900 };
 // Deux films par joueur (« C'est moi ?! » et le fou furieux), partagés entre les grands moments.
-const FILMS = { yams: "yams", bonus: "bonus", brelan: "bonus", carre: "yams", petite: "yams", grande: "bonus", couronne: "couronne" };
+const FILMS = { yams: "yams", bonus: "bonus", brelan: "bonus", petite: "yams", grande: "bonus", couronne: "couronne" };
 const SUITES = { petite: [1, 2, 3, 4], grande: [2, 3, 4, 5, 6] };
 function moment(id, genre, titre, detail, ensuite) {
   const papiers = Array.from({ length: genre === "yams" ? 90 : 44 }, (_, i) => {
@@ -611,7 +611,7 @@ function moment(id, genre, titre, detail, ensuite) {
     <div class="papiers">${papiers}</div>
     ${vedette}
     <div class="annonce">${SUITES[genre] ? `<div class="suite-des">${SUITES[genre].map((n, i) => `<span style="--i:${i}">${de(n)}</span>`).join("")}</div>` : ""}
-    ${genre === "yams" || genre === "bonus" ? `<h2>${titre}</h2>` : lettres(titre)}<p>${joueur(id).nom}, ${detail}</p></div>`, DUREES[genre], ensuite);
+    ${genre === "yams" || genre === "bonus" ? `<h2>${titre}</h2>` : lettres(titre)}<p>${detail}</p></div>`, DUREES[genre], ensuite);
 }
 function deception(id, c, valeur, ensuite) {
   const gouttes = Array.from({ length: 14 }, (_, i) =>
@@ -625,7 +625,7 @@ function deception(id, c, valeur, ensuite) {
   ouvrirScene(`<div class="gouttes">${gouttes}</div>
     ${vedette}
     <div class="annonce">${valeur && c.id === "1" ? lettres("Ouin Ouin") : `<h2>${valeur ? "Bof…" : "Oh non…"}</h2>`}
-    <p>${joueur(id).nom}, ${c.id === "brelan" && valeur ? `un brelan à ${valeur}` : valeur ? `un seul ${c.face}` : `case « ${c.nom} » barrée`}</p></div>`, vedette.includes("data-film") ? 2320 : 2400, ensuite);
+    <p>${valeur} point${valeur > 1 ? "s" : ""}</p></div>`, vedette.includes("data-film") ? 2320 : 2400, ensuite);
 }
 scene.addEventListener("click", () => finMoment?.());
 scene.addEventListener("cancel", (e) => { e.preventDefault(); finMoment?.(); });

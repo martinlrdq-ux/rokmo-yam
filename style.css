@@ -198,7 +198,7 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 .vedette { position: absolute; left: 50%; top: 40%; width: min(360px, 92vw); height: min(360px, 92vw); translate: -50% -50%; animation: vedette .7s var(--vite); }
 .annonce { position: absolute; left: 14px; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); background: #fff; border-radius: 34px; border-bottom: 5px solid var(--encre); text-align: center; padding: 22px 20px 26px; animation: annonce .6s .25s var(--vite) backwards; }
 .annonce h2 { font-size: 4rem; }
-.annonce p { font-size: 1.125rem; font-weight: 600; margin-top: 6px; }
+.annonce p { font-size: 2.75rem; font-weight: 850; line-height: 1.1; margin-top: 6px; }
 .papiers i { position: absolute; left: 50%; top: 40%; width: 12px; height: 22px; border-radius: 4px; animation: papier 2.2s calc(.2s + var(--t)) var(--vite) both; }
 .c0 { background: var(--jaune); } .c1 { background: var(--ciel); } .c2 { background: #fff; } .c3 { background: #b9ec9a; }
 @keyframes tourne { to { rotate: 360deg; } }
@@ -206,7 +206,7 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 @keyframes annonce { from { transform: translateY(130%); } }
 @keyframes papier { from { transform: scale(0); opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); opacity: 0; } }
 
-/* Les cris : Brelaaaax se prélasse, Carrelinnngue tourne sur ses coins, Ouin Ouin pleure. */
+/* Les cris : Brelaaaax se prélasse, Carrelinnngue se pose carreau par carreau, Ouin Ouin pleure. */
 .annonce .cri { display: flex; justify-content: center; white-space: nowrap; font-size: min(3.4rem, 13vw); }
 .cri span { display: inline-block; }
 #moment.brelan { background: var(--ciel); }
@@ -216,10 +216,20 @@ dialog { border: 0; padding: 0; color: var(--encre); }
 @keyframes balance { 25% { rotate: -9deg; } 75% { rotate: 9deg; } }
 #moment.carre { background: var(--jaune); }
 .annonce .cri:has(span:nth-child(12)) { font-size: min(2.6rem, 10vw); }
-.carre .cri span { animation: toupie 1.2s calc(.3s + var(--i) * 60ms) cubic-bezier(.3, 1.5, .5, 1) infinite both; }
-@keyframes toupie { 0%, 55%, 100% { rotate: 0deg; } 30% { rotate: 360deg; translate: 0 -12px; } }
-.carre .vedette { animation: vedette .7s var(--vite), saute .6s .7s ease-in-out infinite alternate; }
-@keyframes saute { to { translate: -50% -58%; rotate: 5deg; } }
+/* Le carré : le chantier monte, la tête dodeline, le carreau brille, le mot se pose en damier. */
+.carreaux { position: absolute; left: 0; right: 0; top: 9%; }
+.carreaux .cri { display: flex; justify-content: center; gap: 2px; white-space: nowrap; font-size: min(1.7rem, 5.6vw); }
+.carreaux .cri span { width: 1.15em; line-height: 1.5; text-align: center; background: #fbf1da; color: #a8362c; border: 2px solid var(--encre); border-radius: 4px; animation: carreau .3s calc(.5s + var(--i) * 110ms) cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.carreaux .cri span:nth-child(even) { background: #c64b3f; color: #fbf1da; }
+@keyframes carreau { from { opacity: 0; scale: 2.6; rotate: 25deg; } }
+.chantier { position: absolute; left: 50%; top: 49%; width: min(440px, 104vw, 62vh); aspect-ratio: 900 / 871; translate: -50% -50%; animation: monte .6s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.chantier > img { width: 100%; height: 100%; }
+@keyframes monte { from { transform: translateY(90vh); } }
+.tete-posee { position: absolute; aspect-ratio: 1; animation: dodeline 1.1s .7s ease-in-out infinite; }
+.tete-posee .photo { width: 100%; height: 100%; }
+@keyframes dodeline { 30% { transform: rotate(-7deg); } 70% { transform: rotate(7deg); } }
+.eclair { position: absolute; left: 66%; top: 25%; width: 16%; aspect-ratio: 1; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: eclair 1.2s 1s ease-in-out infinite both; }
+@keyframes eclair { 0%, 40%, 100% { scale: 0; } 20% { scale: 1; rotate: 45deg; } }
 .deception .cri { color: #2f4a86; }
 .deception .cri span { animation: sanglot .5s calc(var(--i) * 70ms) ease-in-out infinite alternate both; }
 @keyframes sanglot { to { translate: 0 8px; rotate: -6deg; scale: 1.05 .9; } }
@@ -603,7 +613,7 @@ html.nuit { background: #14060a; color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
-  .papiers, .gouttes, .envol { display: none; }
+  .papiers, .gouttes, .envol, .eclair { display: none; }
   #moment[open], #saisie[open] { animation: fondu .2s !important; }
 }
 @keyframes fondu { from { opacity: 0; } }
@@ -652,7 +662,7 @@ html.nuit { background: #14060a; color: #fff; }
 
 /* Mode sans animation (réglages) */
 .sobre *, .sobre *::before, .sobre *::after { animation: none !important; transition-duration: .01ms !important; }
-.sobre :is(.papiers, .gouttes, .envol) { display: none; }
+.sobre :is(.papiers, .gouttes, .envol, .eclair) { display: none; }
 .file .plus-un { flex: 0 0 56px; align-content: center; font-size: 1.75rem; line-height: 1; }
 .file .plus-un span { font-size: .75rem; }
 #moment.couronne { background: #4b2a7b; }

@@ -54,3 +54,34 @@ function avancer(t) {
   }
   requestAnimationFrame(avancer);
 }
+
+// Le carré : la tête du joueur sur un carreleur (ou une carreleuse) des années 50, « Carrelinnngue » posé carreau par carreau.
+const CARRELEUSES = ["mum", "laeti", "dede", "kiki", "loul", "martal"];
+// Centre des deux yeux dans img/<id>-joie.webp, en % : [x gauche, y gauche, x droit, y droit].
+const YEUX = {
+  mum: [40, 44, 59, 44], daddy: [38, 47.5, 59, 51], laeti: [41, 40.5, 57.5, 40], leo: [42, 48, 61, 49],
+  dede: [38, 45, 60, 43], john: [38, 50.5, 60, 47], kiki: [37.5, 44.5, 57.5, 41.5], loul: [40.5, 42.5, 59.5, 42.5],
+  martal: [36, 54, 60, 52.5], tony: [37.5, 49.5, 58.5, 49.5], gratin: [39.5, 48, 60, 47.5],
+};
+console.assert(JOUEURS.every((j) => !j.avatar || YEUX[j.id]), "YEUX : un joueur avec avatar n'a pas ses yeux");
+const CARRELEURS = ["carreleur", "carreleuse"].map((n) => Object.assign(new Image(), { src: `img/${n}.webp` }));
+
+// La tête se cale sur les yeux du dessin : (451, 93) dans une image de 900 × 871, penchée de 7°, écart agrandi à 62.
+function tetePosee(id) {
+  const [x1, y1, x2, y2] = YEUX[id] ?? [40, 45, 60, 45];
+  const x = (x1 + x2) / 2, y = (y1 + y2) / 2;
+  const large = 6200 / Math.hypot(x2 - x1, y2 - y1) / 9, angle = 7 - Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  return `<div class="tete-posee" style="left:${451 / 9}%;top:${93 / 8.71}%;width:${large}%;translate:${-x}% ${-y}%;transform-origin:${x}% ${y}%;rotate:${angle}deg">${photo(id, "", "joie")}</div>`;
+}
+
+function carrelage(id, ensuite) {
+  scene.className = "carre";
+  ouvrirScene(`<div class="soleil"></div>
+    <div class="carreaux">${lettres("Carrelinnngue")}</div>
+    <div class="chantier">
+      <img src="img/${CARRELEUSES.includes(id) ? "carreleuse" : "carreleur"}.webp" alt="">
+      ${tetePosee(id)}
+      <i class="eclair"></i>
+    </div>
+    <div class="annonce"><p>40 points</p></div>`, 3800, ensuite);
+}

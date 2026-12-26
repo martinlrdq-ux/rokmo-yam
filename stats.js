@@ -313,6 +313,6 @@ function bilanDeFin(idJeu) {
     return tApres[x.id].joueurs.filter((i) => !anciens.includes(i)).map((i) => [x, i, perdants.length ? `Titre pris à ${listeNoms(perdants)}` : `Titre : ${tApres[x.id].detail}`]);
   });
   return `<div class="carte meteo"><h2>La chance du jour</h2><ol>${chances.map((c) => `<li>${photo(c.id, "tete", c.niveau > 2 ? "joie" : c.niveau < 2 ? "triste" : "sourire")}${ciel(c.niveau)}<span>${signe(c.points)}</span><small>${joueur(c.id).nom}</small></li>`).join("")}</ol>
-      <p>Points marqués en plus ou en moins que d'habitude, case par case.</p></div>
+      <p>Tes points comparés à la moyenne de la famille. Au-dessus de 0 : les dés étaient avec toi.</p></div>
     ${gains.length ? `<h2>Badges gagnés</h2><ul class="enjeu">${gains.map(([x, i, texte]) => `<li class="ligne">${badge(x)}<span class="nom">${x.nom}<small>${joueur(i).nom} · ${texte}</small></span>${photo(i, "tete", "joie")}</li>`).join("")}</ul>` : ""}`;
 }
