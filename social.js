@@ -13,10 +13,11 @@ const quand = (iso) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "lon
 const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
 const dansLOrdre = (scores) => rangs([...scores].sort((a, b) => b.points - a.points));
 
-function creerJeu(scores) {
-  const jeu = { id: `${Date.now()}`, date: new Date().toISOString(), scores, lieu: null, photo: null, poste: false };
-  ecrire("yams.jeux", [...lesJeux(), jeu]);
-  ecrire("yams.miens", [...lire("yams.miens", []), jeu.id]);
+// mien : le téléphone qui a lancé la partie, seul à pouvoir la modifier.
+function creerJeu(scores, id = `${Date.now()}`, mien = true) {
+  const jeu = { id, date: new Date().toISOString(), scores, lieu: null, photo: null, poste: false };
+  ecrire("yams.jeux", [...lesJeux().filter((j) => j.id !== id), jeu]);
+  if (mien) ecrire("yams.miens", [...lire("yams.miens", []), jeu.id]);
   envoyer("yams_sauver_jeu", { p_id: jeu.id, p_date: jeu.date, p_scores: scores });
   return jeu.id;
 }
@@ -271,6 +272,7 @@ function supprimer(id) {
   parties = parties.filter((e) => !String(e.id).startsWith(`${id}-`));
   ecrire("yams.parties", parties);
   envoyer("yams_supprimer_jeu", { p_id: id });
+  envoyer("yams_direct_fermer", { p_id: id });
   photosLues.delete(id);
   brouillon = detail = null;
   feuille.close();
@@ -453,12 +455,11 @@ function ecranDetail() {
 
 /* ---------- le podium des pires ---------- */
 let ongletPires = "parties";
-// Seulement les parties jouées ou ajoutées ici : l'historique ne contient que des records.
 const pires = () => {
   const tri = [...parties].sort((a, b) => a.points - b.points);
   const vus = new Set();
-  const liste = ongletPires === "joueurs" ? tri.filter((e) => !vus.has(e.joueur) && vus.add(e.joueur)) : tri.slice(0, 20);
-  return liste.map((e) => ({ ...e, rang: 1 + liste.filter((x) => x.points < e.points).length }));
+  const liste = ongletPires === "joueurs" ? tri.filter((e) => !vus.has(e.joueur) && vus.add(e.joueur)) : tri;
+  return liste.slice(0, 10).map((e) => ({ ...e, rang: 1 + liste.filter((x) => x.points < e.points).length }));
 };
 
 function ecranPires() {

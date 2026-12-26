@@ -1,4 +1,4 @@
-// Joueurs, cases et scores historiques.
+// Joueurs et cases.
 // anim : ordre des images de img/<id>-anim.webp, à 12 images/s (repos en boucle ; une des réactions est tirée au hasard au toucher)
 // avatar : true = img/<id>-sourire.webp, -joie.webp et -triste.webp existent
 // Mêmes réglages de clips pour tous les autres : planche de base de 39 images, « C'est moi ?! » et fou furieux de 28.
@@ -62,8 +62,3 @@ const LIEUX = [
 const SEUIL_BONUS = 63;
 const BONUS = 35;
 
-const HISTORIQUE = [
-  ["john", 339], ["john", 337], ["john", 335], ["loul", 334],
-  ["john", 333], ["john", 333], ["mum", 333], ["mum", 331],
-  ["loul", 330], ["dede", 329], ["mum", 329], ["martal", 325],
-].map(([joueur, points]) => ({ joueur, points }));

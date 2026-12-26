@@ -94,7 +94,7 @@ mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--mark, var(
 .heros p { margin-top: 12px; color: #27314d; max-width: 58%; font-size: .9375rem; }
 .heros img { position: absolute; right: -14px; top: -30px; width: 168px; rotate: 7deg; pointer-events: none; }
 .record { display: flex; align-items: center; gap: 14px; margin: 16px 22px 0; padding: 10px 16px; text-align: left; }
-.record .tete { width: 76px; height: 76px; }
+.record .tete { width: 132px; height: 132px; margin: -28px -24px -28px -30px; }
 .record small { display: block; color: var(--gris); }
 .record strong { font-size: 1.125rem; }
 .record .fleche { margin-left: auto; }
@@ -649,3 +649,13 @@ html.nuit { background: #14060a; color: #fff; }
 .ecrire .bouton { width: auto; min-height: 48px; font-size: 1rem; }
 .bouton.danger { background: #c4231c; }
 .lien.supprimer { color: #c4231c; justify-self: center; min-height: 44px; }
+
+/* Mode sans animation (réglages) */
+.sobre *, .sobre *::before, .sobre *::after { animation: none !important; transition-duration: .01ms !important; }
+.sobre :is(.papiers, .gouttes, .envol) { display: none; }
+.file .plus-un { flex: 0 0 56px; align-content: center; font-size: 1.75rem; line-height: 1; }
+.file .plus-un span { font-size: .75rem; }
+#moment.couronne { background: #4b2a7b; }
+.couronne .annonce { border-bottom-color: #ffcc18; }
+.couronne .annonce h2 { font-size: min(2.5rem, 10vw); }
+.coiffe { position: absolute; left: 50%; top: 13%; width: min(200px, 48vw); translate: -50% 0; rotate: -8deg; }

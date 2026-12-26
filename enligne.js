@@ -21,9 +21,10 @@ const rpc = (fonction, args) => appeler(`rest/v1/rpc/${fonction}`, args);
 const notifier = (corps) => appeler("functions/v1/notifier", { code: leCode(), ...corps });
 
 /* ---------- envois en attente ---------- */
-let vidage = null;
+let vidage = null, ecritures = 0;
 function envoyer(fonction, args) {
   if (!leCode()) return; // pas encore dans la famille : tout partira au moment de la rejoindre
+  ecritures++;
   ecrire("yams.aEnvoyer", [...lire("yams.aEnvoyer", []), { fonction, args }]);
   synchroniser();
 }
@@ -36,7 +37,9 @@ const vider = async () => {
       else await rpc(fonction, { p_code: leCode(), ...args });
     } catch (e) {
       // Refusé pour de bon (donnée invalide) : on ne bloque pas les suivants. Sinon on réessaiera.
-      if (e.status !== 400 || e.message.includes('"code"')) throw e;
+      // Base pas encore à jour pour le direct : on abandonne l'envoi plutôt que de bloquer les scores.
+      const sansDirect = e.status === 404 && fonction.startsWith("yams_direct");
+      if (!sansDirect && (e.status !== 400 || e.message.includes('"code"'))) throw e;
     }
     ecrire("yams.aEnvoyer", lire("yams.aEnvoyer", []).slice(1));
   }
