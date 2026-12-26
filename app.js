@@ -614,7 +614,7 @@ function ouvrirScene(html, duree, ensuite) {
 // Le mot arrive lettre par lettre ; chaque lettre a ensuite sa propre danse (style.css).
 const lettres = (mot) => `<h2 class="cri" aria-label="${mot}">${[...mot].map((l, i) =>
   `<span aria-hidden="true" style="--i:${i}">${l === " " ? "&nbsp;" : l}</span>`).join("")}</h2>`;
-const DUREES = { yams: 3200, bonus: 3400, brelan: 3000, petite: 3200, grande: 3600, couronne: 3900 };
+const DUREES = { yams: 3200, bonus: 4600, brelan: 3000, petite: 3200, grande: 3600, couronne: 3900 };
 // Deux films par joueur (« C'est moi ?! » et le fou furieux), partagés entre les grands moments.
 const FILMS = { yams: "yams", bonus: "bonus", brelan: "bonus", petite: "yams", grande: "bonus", couronne: "couronne" };
 const SUITES = { petite: [1, 2, 3, 4], grande: [2, 3, 4, 5, 6] };
@@ -632,8 +632,9 @@ function moment(id, genre, titre, detail, ensuite) {
   ouvrirScene(`<div class="soleil"></div>
     <div class="papiers">${papiers}</div>
     ${vedette}
+    ${genre === "bonus" ? `<img class="colonna" src="img/colonna.webp" alt="">` : ""}
     <div class="annonce">${SUITES[genre] ? `<div class="suite-des">${SUITES[genre].map((n, i) => `<span style="--i:${i}">${de(n)}</span>`).join("")}</div>` : ""}
-    ${genre === "yams" || genre === "bonus" ? `<h2>${titre}</h2>` : lettres(titre)}<p>${detail}</p></div>`, DUREES[genre], ensuite);
+    ${genre === "yams" || genre === "bonus" ? `<h2>${titre}</h2>` : lettres(titre)}${genre === "bonus" ? lettres("Yvan COLOOOONA") : ""}<p>${detail}</p></div>`, DUREES[genre], ensuite);
 }
 function deception(id, c, valeur, ensuite) {
   const gouttes = Array.from({ length: 14 }, (_, i) =>

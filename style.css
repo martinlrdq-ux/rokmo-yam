@@ -611,6 +611,14 @@ html.nuit { background: #14060a; color: #fff; }
 .pires .gouttes i { background: #e5193c; opacity: .35; z-index: -1; }
 .pires .gouttes { z-index: -1; }
 
+/* Bonus de la colonne : le joueur danse avec Yvan Colonna. */
+.bonus .vedette, .colonna { position: absolute; top: 34%; width: min(230px, 52vw); height: min(230px, 52vw); translate: -50% -50%; transform-origin: 50% 90%; }
+.bonus .vedette { left: 27%; animation: vedette .7s var(--vite), danse .45s .7s ease-in-out infinite alternate; }
+.colonna { left: 73%; animation: vedette .7s var(--vite), danse .45s .7s ease-in-out infinite alternate-reverse; }
+@keyframes danse { from { transform: rotate(-16deg) translateY(0); } 50% { transform: translateY(-28px); } to { transform: rotate(16deg) translateY(0); } }
+.bonus .cri { font-size: min(2.2rem, 8.4vw); }
+.bonus .cri span { animation: sautille .8s calc(.3s + var(--i) * 55ms) ease-in-out infinite both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
   .papiers, .gouttes, .envol, .eclair { display: none; }
