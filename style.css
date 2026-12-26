@@ -669,3 +669,4 @@ html.nuit { background: #14060a; color: #fff; }
 .couronne .annonce { border-bottom-color: #ffcc18; }
 .couronne .annonce h2 { font-size: min(2.5rem, 10vw); }
 .coiffe { position: absolute; left: 50%; top: 13%; width: min(200px, 48vw); translate: -50% 0; rotate: -8deg; }
+.arreter { display: block; margin: 0 auto calc(10px + env(safe-area-inset-bottom)); opacity: .7; }

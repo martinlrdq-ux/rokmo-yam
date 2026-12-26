@@ -25,6 +25,13 @@ async function relire() {
   if (ecritures !== avant || lire("yams.aEnvoyer", []).length || scene.open || feuille.open || $(".case.pose, .case.rate", app)) return;
   const suivie = aSuivre()?.id;
   directs = liste;
+  // La partie suivie a été arrêtée sur le téléphone qui la tient : on la quitte aussi.
+  if (partie?.invite && !liste.some((x) => x.id === partie.direct)) {
+    partie = partie.reelle ?? null;
+    vue = null;
+    ecrire("yams.partie", partie);
+    return afficher("accueil");
+  }
   const d = partie?.direct && !partie.demo && directs.find((x) => x.id === partie.direct);
   if (d && empreinte(d) !== empreinte(partie)) {
     Object.assign(partie, { joueurs: d.joueurs, scores: d.scores, ordre: d.ordre });

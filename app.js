@@ -320,7 +320,8 @@ function ecranPartie() {
           ? `<p><strong>${joueur(derniere.joueur).nom}</strong> ${laCase(derniere.case).nom} : ${derniere.valeur}</p>
              <button class="lien" data-annuler>${I.annuler}Annuler</button>`
           : `<p>Lance les dés, puis touche une case.</p>`}
-    </footer>
+    </footer>${partie.invite ? "" : `
+    <button class="lien arreter" data-arreter>Arrêter la partie</button>`}
   </main>`;
 }
 
@@ -465,6 +466,27 @@ function nouvelle(ids) {
   vue = null;
   ecrire("yams.partie", partie);
   afficher("partie");
+}
+
+// Arrêter : la partie est jetée, rien n'est enregistré. Le direct se ferme pour les autres téléphones.
+function demanderArret() {
+  clearTimeout(minuterie);
+  feuille.className = "";
+  feuille.innerHTML = `<div class="tiroir">
+    <header><h2>Arrêter la partie ?</h2><button class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
+    <p>Les scores seront perdus, rien n'ira au classement.</p>
+    <button class="bouton danger" data-arreter-oui>Arrêter la partie</button>
+  </div>`;
+  feuille.showModal();
+}
+function arreter() {
+  feuille.close();
+  if (!partie.demo) enDirect("yams_direct_fermer");
+  directs = directs.filter((d) => d.id !== partie.direct);
+  partie = partie.reelle ?? null;
+  vue = null;
+  ecrire("yams.partie", partie);
+  afficher("accueil");
 }
 
 /* ---------- saisie d'un score ---------- */
@@ -727,6 +749,8 @@ document.addEventListener("click", (e) => {
   else if (d.voir) { clearTimeout(minuterie); vue = d.voir === aQui() ? null : d.voir; afficher(); }
   else if (d.case) { if (!b.classList.contains("pose") && !b.classList.contains("rate")) ouvrirSaisie(d.case); }
   else if ("annuler" in d) annuler();
+  else if ("arreter" in d) demanderArret();
+  else if ("arreterOui" in d) arreter();
   else if (d.valeur !== undefined) enregistrer(Number(d.valeur));
   else if ("fermer" in d) feuille.close();
   else if ("arrive" in d) ouvrirArrivee();
