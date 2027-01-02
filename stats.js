@@ -282,6 +282,7 @@ function ficheJoueur(ficheDe, perso = false) {
         ${deplier("Contre chacun", "gants", lignesDuels(p))}</div></section>
       <section class="bande creme"><h2>${perso ? "Mes parties" : "Ses parties"}</h2>${partiesJouees(p)}</section>` : ""}
     ${perso ? `<section class="bande blanche"><button class="lien" data-changer-moi>Ce n'est pas toi ? Changer de joueur</button></section>` : ""}
+    ${joueur(ficheDe).perso ? `<button class="lien" data-nouveau="${ficheDe}">Changer le prénom ou la photo</button>` : ""}
     ${onglets(perso ? "moi" : "classement")}
   </main>`;
 }

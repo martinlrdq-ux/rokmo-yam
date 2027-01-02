@@ -34,6 +34,14 @@ mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--mark, var(
 .icone .plein { stroke-width: 3; }
 .photo { display: block; object-fit: contain; object-position: 50% 100%; user-select: none; -webkit-user-drag: none; }
 .tete { width: 44px; height: 44px; flex: none; }
+/* Joueurs ajoutés : leur photo en médaillon, comme un autocollant. */
+.photo.perso { border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--encre); }
+.photo.plus { display: grid; place-items: center; font-size: 2.5rem; border: 2px dashed var(--encre); border-radius: 50%; }
+.choisir { position: relative; }
+.choisir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.portrait { display: grid; gap: 12px; }
+.portrait[hidden] { display: none; }
+.portrait canvas { width: min(240px, 100%); border-radius: 50% !important; }
 
 /* Écran et rayons */
 .ecran { overflow-x: clip; min-height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; position: relative; isolation: isolate; }
@@ -54,6 +62,7 @@ mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--mark, var(
 .couleurs button { display: grid; justify-items: center; gap: 4px; padding: 8px 0 4px; border-radius: 18px; font-size: .8125rem; font-weight: 700; border-bottom: 3px solid transparent; }
 .couleurs span { width: 40px; height: 40px; border-radius: 50%; background: var(--rose); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--encre); }
 .couleurs [aria-pressed="true"] { background: var(--fond); border-bottom-color: var(--encre); }
+.tiroir .bascule { margin: 0; background: var(--fond); }
 
 /* Boutons */
 .bouton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 62px; padding: 6px 20px; border-radius: 32px; background: var(--encre); color: #fff; font-weight: 700; font-size: 1.125rem; transition: transform .15s var(--vite), opacity .15s; }
@@ -95,6 +104,7 @@ mark { background: none; color: inherit; text-shadow: 2px 2px 0 var(--mark, var(
 .heros img { position: absolute; right: -14px; top: -30px; width: 168px; rotate: 7deg; pointer-events: none; }
 .record { display: flex; align-items: center; gap: 14px; margin: 16px 22px 0; padding: 10px 16px; text-align: left; }
 .record .tete { width: 132px; height: 132px; margin: -28px -24px -28px -30px; }
+.record .photo.perso { width: 88px; height: 88px; margin: 0; }
 .record small { display: block; color: var(--gris); }
 .record strong { font-size: 1.125rem; }
 .record .fleche { margin-left: auto; }

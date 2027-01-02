@@ -218,6 +218,63 @@ document.getElementById("saisie").addEventListener("input", (e) => {
   dessinerCadre();
 });
 
+/* ---------- nouveau joueur ---------- */
+const tuileNouveau = () => `<li><button class="candidat" data-nouveau=""><span class="cadre"><span class="photo plus">+</span></span><span class="nom">Nouveau</span></button></li>`;
+// qui : "" (nouveau), "arrivee" (il rejoint la partie en cours) ou l'identifiant d'un joueur ajouté, à modifier.
+function ouvrirJoueur(qui) {
+  const j = joueur(qui);
+  cadre = null;
+  feuille.className = "haut";
+  feuille.innerHTML = `<form class="tiroir recadrage" data-form="joueur" data-qui-est="${j ? j.id : qui}" novalidate>
+    <header><h2>${j ? "Modifier" : "Nouveau joueur"}</h2><button type="button" class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
+    <label class="champ">Prénom<input name="nom" maxlength="14" autocomplete="off" value="${j ? j.nom : ""}"></label>
+    <label class="bouton secondaire choisir">${I.appareil}${j ? "Changer la photo" : "Ajouter sa photo"}<input type="file" accept="image/*" data-portrait></label>
+    <div class="portrait" hidden><canvas aria-label="Aperçu de la tête : glisse pour la placer"></canvas>
+      <label class="champ">Zoom<input type="range" data-zoom min="1" max="4" step="0.01" value="1"></label></div>
+    <p class="message" role="status"></p>
+    <button class="bouton">${j ? "Enregistrer" : "Ajouter"}</button>
+  </form>`;
+  if (!feuille.open) feuille.showModal();
+}
+document.addEventListener("change", async (e) => {
+  if (!e.target.matches("[data-portrait]") || !e.target.files[0]) return;
+  try {
+    const image = new Image();
+    image.src = await reduire(e.target.files[0]);
+    await image.decode();
+    cadre = { image, format: "carre", zoom: 1, x: .5, y: .5 };
+    $(".portrait", feuille).hidden = false;
+    $("[data-zoom]", feuille).value = 1;
+    dessinerCadre();
+  } catch { $(".message", feuille).textContent = "Cette photo ne s'ouvre pas, essaie une autre."; }
+});
+function creerJoueur(form) {
+  const qui = form.dataset.quiEst, ancien = joueur(qui), message = $(".message", form);
+  const nom = form.elements.nom.value.replace(/[<>&"]/g, "").trim();
+  if (!nom) { message.textContent = "Il faut un prénom."; return; }
+  if (JOUEURS.some((j) => j !== ancien && j.nom.toLowerCase() === nom.toLowerCase())) { message.textContent = "Ce prénom est déjà pris."; return; }
+  if (!cadre && !ancien) { message.textContent = "Il faut une photo."; return; }
+  let tete = ancien?.tete;
+  if (cadre) {
+    const toile = document.createElement("canvas");
+    toile.width = toile.height = 400;
+    toile.getContext("2d").drawImage($("canvas", form), 0, 0, 400, 400);
+    tete = toile.toDataURL("image/jpeg", 0.85);
+    cadre = null;
+  }
+  const id = ancien?.id ?? `x${Date.now().toString(36)}`;
+  const fiche = { id, nom, photo: tete };
+  try { localStorage.setItem("yams.joueurs", JSON.stringify([...lire("yams.joueurs", []).filter((x) => x.id !== id), fiche])); }
+  catch { message.textContent = "Plus de place sur ce téléphone."; return; }
+  ajouterAuCasting([fiche]);
+  envoyer("yams_sauver_joueur", { p_id: id, p_nom: nom, p_photo: tete });
+  feuille.close();
+  if (qui === "arrivee") return accueillir(id);
+  if (!ancien && ecran === "joueurs") choix.push(id);
+  if (!ancien && ecran === "qui") candidatMoi = id;
+  afficher();
+}
+
 function ajouterLieu(form) {
   const [nom, adresse, emoji] = ["nom", "adresse", "emoji"].map((n) => form.elements[n].value.trim());
   if (!nom || !adresse) { $(".poster .message").textContent = "Il faut un nom et une adresse."; return; }
@@ -245,7 +302,10 @@ function publier() {
   catch { $(".poster .message").textContent = "Plus de place sur ce téléphone : publie sans photo."; return; }
   // En modification, une photo absente veut dire « garder celle d'avant ».
   if (brouillon.edition) envoyer("yams_modifier_jeu", { p_id: brouillon.jeu, p_date: date, p_lieu: brouillon.lieu, p_photo: brouillon.photo });
-  else envoyer("yams_poster", { p_id: brouillon.jeu, p_lieu: brouillon.lieu, p_photo: brouillon.photo });
+  else {
+    envoyer("yams_poster", { p_id: brouillon.jeu, p_lieu: brouillon.lieu, p_photo: brouillon.photo, p_auteur: leMoi() });
+    envoyer("annoncer", { post: brouillon.jeu });
+  }
   if (brouillon.photo) photosLues.set(brouillon.jeu, Promise.resolve(brouillon.photo));
   brouillon = null;
   afficher("fil");
@@ -305,6 +365,7 @@ function aimer(id) {
   const autres = lire("yams.likes", []).filter((l) => l.jeu !== id || l.joueur !== leMoi());
   ecrire("yams.likes", oui ? [...autres, { jeu: id, joueur: leMoi() }] : autres);
   envoyer("yams_aimer", { p_jeu: id, p_joueur: leMoi(), p_aime: oui });
+  if (oui) envoyer("annoncer", { like: id, joueur: leMoi() });
   rafraichirSocial(id);
   $(`[data-social="${id}"] [data-like]`, app)?.focus({ preventScroll: true });
 }
@@ -336,6 +397,7 @@ function commenter(form) {
   const c = { id: identifiant(), jeu: id, joueur: leMoi(), texte, date: new Date().toISOString() };
   ecrire("yams.commentaires", [...lire("yams.commentaires", []), c]);
   envoyer("yams_commenter", { p_id: c.id, p_jeu: id, p_joueur: c.joueur, p_texte: texte, p_date: c.date });
+  envoyer("annoncer", { commentaire: c.id });
   form.reset();
   rafraichirSocial(id);
   $(".commentaires li:last-child", form).scrollIntoView({ block: "nearest" });

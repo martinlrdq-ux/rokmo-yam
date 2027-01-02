@@ -12,7 +12,7 @@ function ecranQui() {
     </header>
     <p class="aide">Touche ta tête pour avoir ton profil et tes statistiques sur ce téléphone.</p>
     <ul class="casting">${JOUEURS.map((j) => `<li><button class="candidat ${theme(j.id)}" data-cest-moi="${j.id}" aria-pressed="${j.id === c}">
-      <span class="cadre">${tete(j.id)}</span><span class="nom">${j.nom}</span></button></li>`).join("")}</ul>
+      <span class="cadre">${tete(j.id)}</span><span class="nom">${j.nom}</span></button></li>`).join("")}${tuileNouveau()}</ul>
     <footer class="actions">${lancer(c ? `Je suis ${joueur(c).nom}` : "Choisis ta tête", `data-confirmer-moi ${c ? "" : "disabled"}`)}</footer>
   </main>`;
 }
@@ -20,6 +20,7 @@ function confirmerMoi() {
   const premiere = !leMoi();
   ecrire("yams.moi", candidatMoi);
   afficher(premiere ? "accueil" : "moi");
+  if (notifsActives()) abonner().catch(() => {}); // les j'aime suivent la nouvelle tête
   if (premiere) proposer();
 }
 
@@ -72,22 +73,28 @@ let guideVu = false; // une fois par ouverture : pas de rappel juste après le c
 function proposer(demande = false) {
   if (!demande && feuille.open && feuille.dataset.genre !== "arrivee") return;
   const raccourci = aInstaller() && (demande || !guideVu || feuille.open);
-  const actives = lire("yams.notifs", false) && window.Notification?.permission === "granted";
+  // L'annonce de la mise à jour : une seule fois par téléphone.
+  const nouveau = !demande && leMoi() && !lire("yams.nouveauNotifs", false);
   // Sur iPhone, les notifications n'existent qu'une fois l'appli ouverte depuis son icône.
-  const notifs = !demande && leMoi() && !actives && !(surIOS && !installee()) && pushPossible() && Notification.permission !== "denied";
-  if (!raccourci && !notifs) return;
+  const notifs = !demande && leMoi() && !notifsActives() && !(surIOS && !installee()) && pushPossible() && Notification.permission !== "denied";
+  if (!raccourci && !notifs && !nouveau) return;
+  if (nouveau) ecrire("yams.nouveauNotifs", true);
   if (raccourci) guideVu = true;
   const etapeRaccourci = !raccourci ? "" : `<p>Ajoute ROKMO YAM à ton écran d'accueil : elle s'ouvrira comme une vraie appli.</p>${
     invite ? `<button class="bouton" data-installer>Installer l'appli</button>
       <p>Ton téléphone te demande de confirmer, puis l'icône se range avec tes autres applis.</p>` : modeEmploi()}`;
-  const etapeNotifs = !notifs ? "" : `<h3>Les notifications</h3>${
-    leCode() ? `<button class="bouton secondaire" data-notifs>Me prévenir des top 10</button>`
+  const etapeNotifs = nouveau ? `<h3>Nouveau : choisis tes notifications</h3>
+    <p>Dans les réglages, tu peux maintenant être prévenu de toutes les parties postées ou seulement des top 10, et des j'aime et commentaires sur les parties que tu as postées ou jouées.</p>
+    <p>Et un invité ? Ajoute-le avec sa photo dans « Qui joue&nbsp;? ».</p>
+    <button class="bouton secondaire" data-reglages>Choisir mes notifications</button>`
+    : !notifs ? "" : `<h3>Les notifications</h3>${
+    leCode() ? `<button class="bouton secondaire" data-notifs>Activer les notifications</button>`
       : `<button class="bouton secondaire" data-code>Rejoindre la famille d'abord</button>`}`;
   feuille.className = "";
   feuille.dataset.genre = "arrivee";
   feuille.innerHTML = `<div class="tiroir">
     <header><h2>${raccourci ? "Installe l'appli" : "Bienvenue&nbsp;!"}</h2><button class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
-    ${etapeRaccourci}${etapeNotifs}
+    ${nouveau ? etapeNotifs + etapeRaccourci : etapeRaccourci + etapeNotifs}
     <button class="lien" data-fermer>${demande ? "Fermer" : "Plus tard"}</button>
   </div>`;
   if (!feuille.open) feuille.showModal();

@@ -7,9 +7,9 @@ const joueur = (id) => JOUEURS.find((j) => j.id === id);
 const laCase = (id) => CASES.find((c) => c.id === id);
 const theme = (id) => `p${JOUEURS.findIndex((j) => j.id === id) % 6}`;
 // humeur : "sourire", "joie" ou "triste". Sans avatar dessiné, on garde la photo.
-const source = (id, humeur) => joueur(id).avatar ? `img/${id}-${humeur}.webp` : `img/${id}.jpg`;
+const source = (id, humeur) => joueur(id).tete ?? (joueur(id).avatar ? `img/${id}-${humeur}.webp` : `img/${id}.jpg`);
 const photo = (id, cls = "", humeur = "sourire") =>
-  `<img class="photo ${joueur(id).avatar ? "avatar" : ""} ${cls}" src="${source(id, humeur)}" alt="" draggable="false">`;
+  `<img class="photo ${joueur(id).avatar ? "avatar" : ""} ${joueur(id).perso ? "perso" : ""} ${cls}" src="${source(id, humeur)}" alt="" draggable="false">`;
 // Chargées d'avance : l'expression change sans clignoter.
 const prechargees = JOUEURS.filter((j) => j.avatar).flatMap((j) =>
   ["sourire", "joie", "triste"].map((h) => Object.assign(new Image(), { src: source(j.id, h) })));
@@ -133,7 +133,7 @@ const tete = (id, cls = "", humeur = "sourire") => base(id)
   ? `<span class="photo avatar sprite ${cls}" data-tete="${id}" style="background-image:url(${base(id).src});--col:${COLONNES}"></span>`
   : photo(id, cls, humeur).replace("<img", `<img data-tete="${id}"`);
 // La tête du record : dernière image du clip couronne (7 colonnes, 5 lignes).
-const couronnee = (id) => `<span class="photo avatar sprite tete" style="background-image:url(img/${id}-couronne.webp);background-position:100% 100%;--col:${COLONNES}"></span>`;
+const couronnee = (id) => joueur(id).perso ? photo(id, "tete") : `<span class="photo avatar sprite tete" style="background-image:url(img/${id}-couronne.webp);background-position:100% 100%;--col:${COLONNES}"></span>`;
 const reagir = (id) => { chargerReactions(id); choisiA[id] = { t: performance.now(), reaction: tirerReaction(id) }; };
 
 // Affiche l'image n d'une planche comme fond de l'élément.
@@ -251,7 +251,7 @@ function joueurs() {
         <span class="nom">${j.nom}</span>
         ${rang ? `<span class="ordre">${rang}</span>` : ""}
       </button></li>`;
-    }).join("")}</ul>
+    }).join("")}${tuileNouveau()}</ul>
     <footer class="actions">
       <button class="rond" data-melanger aria-label="Tirer l'ordre au sort" ${n < 2 ? "disabled" : ""}>${I.melanger}</button>
       ${lancer(n < 2 ? "Choisis au moins 2 joueurs" : `Jouer à ${n}`, `data-lancer ${n < 2 ? "disabled" : ""}`)}
@@ -391,7 +391,8 @@ function peindre(nom = laCouleur()) {
   $('meta[name="theme-color"]').content = teinte();
 }
 function ouvrirReglages() {
-  const actives = lire("yams.notifs", false) && window.Notification?.permission === "granted";
+  const prefs = prefsNotifs();
+  delete feuille.dataset.genre; // sinon l'installation proposée par Android écraserait les réglages
   feuille.className = "haut";
   feuille.innerHTML = `<div class="tiroir">
     <header><h2>Réglages</h2><button class="rond" data-fermer aria-label="Fermer">${I.fermer}</button></header>
@@ -400,8 +401,13 @@ function ouvrirReglages() {
       <button data-peindre="${id}" data-couleur="${id}" aria-pressed="${id === laCouleur()}"><span></span>${nom}</button>`).join("")}</div>
     <h3>Notifications</h3>
     ${!leCode() ? `<button class="bouton secondaire" data-code>Rejoindre la famille d'abord</button>`
-      : actives ? `<p>Activées : tu seras prévenu des scores du top 10.</p>`
-      : `<button class="bouton secondaire" data-notifs>Me prévenir des top 10</button>`}
+      : !notifsActives() ? `<button class="bouton secondaire" data-notifs>Activer les notifications</button>`
+      : `<p>Les parties</p>
+    <div class="bascule trois" role="group" aria-label="Notifications des parties">${[["toutes", "Toutes"], ["top10", "Top 10"], ["aucune", "Aucune"]].map(([id, nom]) =>
+      `<button data-pref="${id}" aria-pressed="${id === prefs.parties}">${nom}</button>`).join("")}</div>
+    <p>J'aime et commentaires sur mes parties</p>
+    <div class="bascule" role="group" aria-label="J'aime et commentaires">${[[true, "Oui"], [false, "Non"]].map(([v, nom]) =>
+      `<button data-echos="${v}" aria-pressed="${v === prefs.echanges}">${nom}</button>`).join("")}</div>`}
     <h3>Batterie</h3>
     <button class="bouton secondaire" data-sobre aria-pressed="${sobre()}">${sobre() ? "Remettre les animations" : "Couper les animations"}</button>
     <h3>Application</h3>
@@ -661,6 +667,7 @@ function ouvrirArrivee() {
     <p>Il joue d'affilée les tours à rattraper.</p>
     <div class="qui">${JOUEURS.filter((j) => !partie.joueurs.includes(j.id)).map((j) => `
       <button class="${theme(j.id)}" data-arrivant="${j.id}">${photo(j.id, "tete")}${j.nom}</button>`).join("")}</div>
+    <button class="bouton secondaire" data-nouveau="arrivee">Nouveau joueur</button>
   </div>`;
   feuille.showModal();
 }
@@ -702,6 +709,7 @@ feuille.addEventListener("submit", (e) => {
   e.preventDefault();
   if (e.target.dataset.form === "code") return rejoindre(e.target);
   if (e.target.dataset.form === "commentaire") return commenter(e.target);
+  if (e.target.dataset.form === "joueur") return creerJoueur(e.target);
   const saisi = e.target.points.value, points = Number(saisi);
   const message = $(".message", e.target);
   if (!ajoutQui) { message.textContent = "Choisis d'abord un joueur."; return; }
@@ -756,6 +764,7 @@ document.addEventListener("click", (e) => {
   else if ("fermer" in d) feuille.close();
   else if ("arrive" in d) ouvrirArrivee();
   else if (d.arrivant) accueillir(d.arrivant);
+  else if ("nouveau" in d) ouvrirJoueur(d.nouveau);
   else if (d.suivre) suivrePartie(directs.find((x) => x.id === d.suivre));
   else if ("ajouter" in d) ouvrirAjout();
   else if (d.fiche) { ficheDe = d.fiche; chargerReactions(ficheDe); afficher("fiche"); }
@@ -788,6 +797,11 @@ document.addEventListener("click", (e) => {
     for (const x of feuille.querySelectorAll("[data-peindre]")) x.setAttribute("aria-pressed", x === b);
   }
   else if ("notifs" in d) activerNotifications(b);
+  else if (d.pref || d.echos) {
+    ecrire("yams.prefs", { ...prefsNotifs(), ...(d.pref ? { parties: d.pref } : { echanges: d.echos === "true" }) });
+    for (const x of b.parentElement.children) x.setAttribute("aria-pressed", x === b);
+    abonner().catch(() => { $(".message", feuille).textContent = "Ça n'a pas marché, réessaie."; });
+  }
   else if ("installer" in d) installer();
   else if ("guide" in d) proposer(true);
   else if (d.scores) { ongletScores = d.scores; afficher(); entrer(); $(`[data-scores="${d.scores}"]`, app).focus({ preventScroll: true }); }

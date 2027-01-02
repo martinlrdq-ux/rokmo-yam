@@ -33,7 +33,7 @@ const vider = async () => {
   while ((file = lire("yams.aEnvoyer", [])).length) {
     const { fonction, args } = file[0];
     try {
-      if (fonction === "annoncer") await notifier({ action: "annoncer", ids: args.ids }).catch(() => {});
+      if (fonction === "annoncer") await notifier({ action: "annoncer", ...args }).catch(() => {});
       else await rpc(fonction, { p_code: leCode(), ...args });
     } catch (e) {
       // Refusé pour de bon (donnée invalide) : on ne bloque pas les suivants. Sinon on réessaiera.
@@ -57,13 +57,15 @@ function synchroniser() {
       if (tout.likes) ecrire("yams.likes", tout.likes);
       if (tout.commentaires) ecrire("yams.commentaires", tout.commentaires);
       if (social() !== avantSocial) rafraichirSocial();
-      const avant = JSON.stringify([parties, lire("yams.jeux", []), lire("yams.lieux", [])]);
+      const avant = JSON.stringify([parties, lire("yams.jeux", []), lire("yams.lieux", []), lire("yams.joueurs", [])]);
+      // Les têtes d'abord : les scores qui suivent peuvent en parler.
+      if (tout.joueurs) { ajouterAuCasting(tout.joueurs); ecrire("yams.joueurs", tout.joueurs); }
       parties = tout.scores;
       const jeux = tout.jeux.map((j) => ({ ...j, photo: null }));
       ecrire("yams.parties", parties);
       ecrire("yams.jeux", jeux);
       ecrire("yams.lieux", tout.lieux);
-      if (JSON.stringify([parties, jeux, tout.lieux]) !== avant && ["accueil", "fil", "classement", "pires", "fiche", "moi", "detail"].includes(ecran) && !feuille.open) afficher();
+      if (JSON.stringify([parties, jeux, tout.lieux, lire("yams.joueurs", [])]) !== avant && ["accueil", "joueurs", "qui", "fil", "classement", "pires", "fiche", "moi", "detail"].includes(ecran) && !feuille.open) afficher();
     } catch { /* hors ligne : on garde ce qu'on a */ }
   })().finally(() => { vidage = null; if (lire("yams.aEnvoyer", []).length && navigator.onLine) setTimeout(synchroniser, 15000); }));
 }
@@ -98,6 +100,7 @@ async function rejoindre(form) {
   catch (e) { message.textContent = e.status === 400 ? "Ce n'est pas le bon code." : "Pas de réseau, réessaie."; return; }
   ecrire("yams.code", code);
   // Ce que ce téléphone avait déjà part vers la famille, sans notification.
+  for (const j of lire("yams.joueurs", [])) envoyer("yams_sauver_joueur", { p_id: j.id, p_nom: j.nom, p_photo: j.photo });
   for (const e of parties) envoyer("yams_ajouter_score", { p_id: e.id ?? identifiant(), p_joueur: e.joueur, p_points: e.points, p_date: e.date, p_manuel: !!e.manuel });
   for (const l of lire("yams.lieux", [])) envoyer("yams_ajouter_lieu", { p_id: l.id, p_nom: l.nom, p_emoji: l.emoji, p_adresse: l.adresse });
   for (const j of lire("yams.jeux", [])) {
@@ -114,19 +117,28 @@ async function rejoindre(form) {
 /* ---------- notifications ---------- */
 const pushPossible = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const octets = (b64) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const prefsNotifs = () => ({ parties: "top10", echanges: false, ...lire("yams.prefs", {}) });
+const notifsActives = () => lire("yams.notifs", false) && window.Notification?.permission === "granted";
+// Envoie au serveur ce que ce téléphone veut recevoir (file d'attente : marche aussi hors ligne).
+async function abonner() {
+  await navigator.serviceWorker.register("sw.js");
+  const enreg = await navigator.serviceWorker.ready;
+  let abonnement = await enreg.pushManager.getSubscription();
+  if (!abonnement) {
+    const { cle } = await notifier({ action: "cle" });
+    abonnement = await enreg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(cle) });
+  }
+  const { parties, echanges } = prefsNotifs();
+  envoyer("yams_abonner", { p_abonnement: abonnement.toJSON(), p_joueur: leMoi(), p_parties: parties, p_echanges: echanges });
+}
 async function activerNotifications(b) {
   const dire = (t) => { b.textContent = t; };
   if (!pushPossible()) return dire("Sur iPhone : Partager, « Sur l'écran d'accueil », puis ouvre l'appli depuis l'icône.");
   try {
     if (await Notification.requestPermission() !== "granted") return dire("Notifications refusées dans les réglages du téléphone.");
-    const { cle } = await notifier({ action: "cle" });
-    await navigator.serviceWorker.register("sw.js");
-    const enreg = await navigator.serviceWorker.ready;
-    const abonnement = await enreg.pushManager.getSubscription()
-      ?? await enreg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(cle) });
-    await rpc("yams_abonner", { p_code: leCode(), p_abonnement: abonnement.toJSON() });
+    await abonner();
     ecrire("yams.notifs", true);
-    dire("Notifications activées 🎉");
+    ouvrirReglages(); // les choix apparaissent
   } catch { dire("Ça n'a pas marché, réessaie."); }
 }
 

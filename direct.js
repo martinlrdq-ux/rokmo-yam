@@ -23,6 +23,8 @@ async function relire() {
   try { liste = await rpc("yams_direct_lire", { p_code: leCode() }); } catch { return; }
   // Une saisie faite pendant la lecture, un écran en cours d'animation ou une fenêtre ouverte : au prochain passage.
   if (ecritures !== avant || lire("yams.aEnvoyer", []).length || scene.open || feuille.open || $(".case.pose, .case.rate", app)) return;
+  // Un joueur ajouté sur un autre téléphone, pas encore arrivé ici : on le lit avant d'afficher sa partie.
+  if (liste.some((d) => !d.joueurs.every(joueur))) return synchroniser();
   const suivie = aSuivre()?.id;
   directs = liste;
   // La partie suivie a été arrêtée sur le téléphone qui la tient : on la quitte aussi.

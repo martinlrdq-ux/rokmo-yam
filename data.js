@@ -37,6 +37,17 @@ const JOUEURS = [
   { id: "martal", nom: "Martal", avatar: true, anim: animStandard("martal") },
 ];
 
+// Joueurs ajoutés par la famille : un prénom et une photo, sans clips. Les deux finissent dans la page : on les filtre.
+function ajouterAuCasting(liste) {
+  for (const { id, nom, photo } of liste) {
+    if (!/^x[a-z0-9]{1,18}$/.test(id) || !/^[^<>&"]{1,14}$/.test(nom) || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)) continue;
+    const deja = JOUEURS.find((j) => j.id === id);
+    if (deja) Object.assign(deja, { nom, tete: photo });
+    else JOUEURS.push({ id, nom, tete: photo, perso: true });
+  }
+}
+try { ajouterAuCasting(JSON.parse(localStorage.getItem("yams.joueurs")) ?? []); } catch { /* pas de mémoire */ }
+
 // saisie : "des" = nombre de dés, "fixe" = réussi ou barré, "somme" = total des 5 dés
 const CASES = [
   { id: "1", nom: "As", saisie: "des", face: 1 },
